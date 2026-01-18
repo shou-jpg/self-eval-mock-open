@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>自己評価モック（①②③統合＋入力確認）</title>
+<style>
+:root{--primary:#ff6a00;--bg:#f8fafc;--card:#fff;--text:#334155;--muted:#64748b;--border:#e2e8f0;--danger:#ef4444;--ok:#16a34a;}
+*{box-sizing:border-box;}
+body{margin:0;font-family:"Helvetica Neue",Arial,"Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--text);}
+header{background:var(--card);border-bottom:2px solid var(--primary);padding:14px 16px;position:sticky;top:0;z-index:50;}
+.wrap{max-width:1100px;margin:16px auto;padding:0 14px;}
+.h1{margin:0;font-size:18px;font-weight:900;}
+.sub{margin-top:2px;color:var(--muted);font-size:12px;}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;}
+.tab{border:1px solid var(--border);background:#fff;border-radius:999px;padding:10px 14px;font-weight:900;cursor:pointer;}
+.tab.active{border-color:var(--primary);color:var(--primary);background:#fff3eb;}
+.badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:999px;font-weight:900;font-size:12px;border:1px solid var(--border);}
+.badge.ok{color:var(--ok);border-color:rgba(22,163,74,.35);background:rgba(22,163,74,.07);}
+.badge.ng{color:var(--danger);border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.07);}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.08);}
+.iframe{width:100%;height:min(78vh,920px);border:0;display:none;}
+.iframe.active{display:block;}
+.review{display:none;padding:16px;}
+.review.active{display:block;}
+.grid{display:grid;grid-template-columns:1fr;gap:10px;}
+@media(min-width:900px){.grid{grid-template-columns:1fr 1fr;}}
+.item{border:1px solid var(--border);border-radius:14px;background:#fff;overflow:hidden;}
+.item .head{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);}
+.item .body{padding:10px 12px;color:var(--text);}
+.small{color:var(--muted);font-size:12px;}
+.btn{border:0;border-radius:999px;padding:10px 14px;font-weight:900;cursor:pointer;}
+.btn.primary{background:var(--primary);color:#fff;}
+.btn.ghost{background:#fff;border:1px solid var(--border);color:var(--text);}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.note{margin-top:10px;color:var(--muted);font-size:12px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="h1">自己評価モック（①②③統合＋入力確認）</div>
+    <div class="sub">入力はブラウザに自動保存（JSON出力なし）。最後に「入力確認」で未入力を洗い出します。</div>
+    <div class="tabs">
+      <button class="tab active" data-tab="s1">① 基本情報</button>
+      <button class="tab" data-tab="s2">② 共通基準</button>
+      <button class="tab" data-tab="s3">③ 内容基準</button>
+      <button class="tab" data-tab="rv">入力確認</button>
+      <button class="tab" id="refreshBtn" style="margin-left:auto;">確認を更新</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <iframe id="frame1" class="iframe active"></iframe>
+    <iframe id="frame2" class="iframe"></iframe>
+    <iframe id="frame3" class="iframe"></iframe>
+
+    <div id="review" class="review">
+      <div class="small" id="summaryLine"></div>
+      <div class="actions">
+        <button class="btn ghost" data-jump="s1">①へ戻る</button>
+        <button class="btn ghost" data-jump="s2">②へ戻る</button>
+        <button class="btn ghost" data-jump="s3">③へ戻る</button>
+        <button class="btn primary" id="finalBtn">確認完了（モック）</button>
+      </div>
+      <div class="note">※この確認画面は「未入力の洗い出し」用途です。実システムでは送信・PDF出力などに接続します。</div>
+      <h3 style="margin:16px 0 8px;">未完了一覧（未入力のみ）</h3>
+      <div class="grid" id="ngList"></div>
+    </div>
+  </div>
+</div>
+
+<template id="tpl1"><!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>自己評価① 基本情報（モック）</title>
+  <style>
+:root {
+  --primary: #ff6a00;
+  --primary-light: #fff0e6;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #334155;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #ef4444;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+header {
+  background: var(--card);
+  border-bottom: 2px solid var(--primary);
+  padding: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.container { max-width: 820px; margin: 1.5rem auto; padding: 0 1rem; }
+.topbar {
+  max-width: 820px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+}
+.brand h1 { margin:0; font-size: 1.15rem; }
+.brand .sub { font-size: .82rem; color: var(--muted); margin-top:.15rem; }
+
+.steps {
+  display:flex; justify-content: space-between;
+  margin: 1.2rem 0 1.2rem;
+  position: relative;
+}
+.steps::before {
+  content:"";
+  position:absolute; top:50%; left:0; right:0;
+  height:2px; background: var(--border);
+  transform: translateY(-50%);
+  z-index:1;
+}
+.step {
+  width:40px; height:40px; border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900;
+  z-index:2; position:relative;
+}
+.step.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.step.disabled { opacity:.45; }
+.step a { color: inherit; text-decoration:none; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+.step-label {
+  position:absolute; top:45px; font-size: .75rem;
+  white-space: nowrap; color: var(--muted);
+}
+
+.progress-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .8rem 1rem;
+  display:flex; flex-direction:column; gap: .5rem;
+  margin-bottom: 1rem;
+}
+.progress-row {
+  display:flex; justify-content: space-between; align-items:center; gap:.75rem;
+  font-size: .9rem;
+}
+.pill {
+  display:inline-flex; align-items:center;
+  padding: .25rem .6rem; border-radius: 999px;
+  background: var(--primary-light); color: var(--primary);
+  font-weight: 900; font-size: .8rem; white-space: nowrap;
+}
+.bar {
+  width:100%; height:10px; background: var(--border);
+  border-radius:999px; overflow:hidden;
+}
+.bar > div { height:100%; width:0%; background: var(--primary); transition: width .25s ease; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.6rem;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  margin-bottom: 1rem;
+}
+.question-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  margin-bottom: .35rem;
+  color: var(--primary);
+}
+.instruction {
+  font-size:.9rem; color: var(--muted);
+  margin-bottom: 1rem;
+}
+.meta-line {
+  display:flex; flex-wrap: wrap; gap:.5rem; align-items:center;
+  font-size:.8rem; color: var(--muted); margin-bottom:.6rem;
+}
+.meta-badge {
+  display:inline-flex; align-items:center;
+  padding:.2rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+}
+.meta-badge strong { color: var(--text); }
+
+.form-row {
+  display:flex; gap: .75rem; flex-wrap: wrap;
+}
+.form-col {
+  flex: 1; min-width: 220px;
+}
+
+.form-group { margin-bottom: 1rem; }
+label { display:block; font-weight:900; margin-bottom:.35rem; }
+.req { color: var(--danger); font-weight: 900; margin-left: .25rem; }
+
+input[type="text"], input[type="date"], input[type="number"], textarea {
+  width:100%;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 1rem;
+  outline:none;
+}
+input:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255,106,0,.15);
+}
+textarea { min-height: 120px; }
+
+.unknown {
+  display:flex; align-items:center; gap:.5rem;
+  font-size: .85rem; color: var(--muted);
+  margin-top: .4rem;
+}
+.unknown input { width: 18px; height: 18px; }
+
+.nav-buttons {
+  display:flex; justify-content: space-between; gap:.75rem;
+  margin: 1.2rem 0 2rem;
+}
+.btn {
+  padding:.85rem 1.6rem;
+  border-radius: 999px;
+  font-weight: 900;
+  cursor:pointer;
+  border:none;
+  font-size: 1rem;
+  user-select:none;
+  transition: opacity .2s, transform .05s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-prev { background: var(--border); color: var(--text); }
+.btn-next { background: var(--primary); color:#fff; }
+.btn-ghost { background:#fff; border:1px solid var(--border); color: var(--text); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+
+.hint { font-size:.85rem; color: var(--muted); margin-top: .6rem; }
+.warn { font-size:.9rem; color: var(--danger); font-weight: 900; margin-top: .6rem; display:none; }
+
+.small-actions { display:flex; gap:.5rem; flex-wrap: wrap; align-items:center; }
+.small-actions .btn { padding: .55rem 1rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <h1>自己評価① 基本情報（モック）</h1>
+      <div class="sub">PDF①「基本情報」に沿って、抜けなく入力するための画面（自動保存）</div>
+    </div>
+    <div class="small-actions">
+      <button id="resetBtn" class="btn btn-next">リセット</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="steps">
+    <div class="step active" id="st-1"><a href="01_自己評価_①基本情報.html">1</a><span class="step-label">①基本情報</span></div>
+    <div class="step disabled" id="st-2"><a href="#" onclick="return false;">2</a><span class="step-label">②共通基準</span></div>
+    <div class="step disabled" id="st-3"><a href="#" onclick="return false;">3</a><span class="step-label">③内容基準</span></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-row">
+      <div><strong id="progressText">進捗：0%</strong> <span style="color:var(--muted);" id="progressDetail">（0 / 0）</span></div>
+      <div class="pill" id="stepPill">① 基本情報</div>
+    </div>
+    <div class="bar"><div id="progressBar"></div></div>
+  </div>
+
+  <div id="content-area"></div>
+
+  <div class="nav-buttons">
+    <button id="prevBtn" class="btn btn-prev">戻る</button>
+    <button id="nextBtn" class="btn btn-next">次へ進む</button>
+  </div>
+
+  <div class="hint">
+    ※モックのため、データ共有（JSON出力/取込）は省略しています。入力データはこのPCのブラウザ内に自動保存されます。
+  </div>
+</div>
+
+<script>
+
+const STORAGE_KEY = "daisansha_eval_mock_split_v1";
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveState(state) {
+  state.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
+const CONFIG = {"pages": [{"id": "S1P1", "title": "① 施設・事業所情報", "intro": "PDF①の「基本情報」欄に沿って入力してください。", "fields": [{"key": "facility_name", "label": "名称", "type": "text", "required": true, "placeholder": "例：〇〇ホーム", "allowUnknown": false}, {"key": "facility_type", "label": "種別", "type": "text", "required": true, "placeholder": "例：共同生活援助", "allowUnknown": false}, {"key": "representative_name", "label": "代表者氏名", "type": "text", "required": true, "placeholder": "例：山田 太郎", "allowUnknown": false}, {"key": "capacity", "label": "定員（利用人数）", "type": "number", "required": true, "placeholder": "例：10", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "address", "label": "所在地", "type": "text", "required": true, "placeholder": "例：埼玉県〇〇市…", "allowUnknown": false}, {"key": "tel", "label": "TEL", "type": "text", "required": true, "placeholder": "例：0493-00-0000", "allowUnknown": false}, {"key": "website", "label": "ホームページ", "type": "text", "required": false, "placeholder": "例：https://...", "allowUnknown": true, "unknownLabel": "なし/不明"}]}, {"id": "S1P2", "title": "【施設・事業所の概要】", "intro": "概要欄の情報を入力してください（不明な項目は「不明」を選択可能）。", "fields": [{"key": "open_date", "label": "開設年月日", "type": "date", "required": true, "placeholder": "", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "corporation_name", "label": "経営法人・設置主体（法人名等）", "type": "text", "required": true, "placeholder": "例：株式会社〇〇 / 社会福祉法人〇〇", "allowUnknown": false}, {"key": "staff_fulltime", "label": "職員数（常勤職員）", "type": "number", "required": true, "placeholder": "例：5", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "staff_parttime", "label": "職員数（非常勤職員）", "type": "number", "required": true, "placeholder": "例：3", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "specialist_role", "label": "専門職員（専門職の名称）", "type": "text", "required": false, "placeholder": "例：看護師、栄養士、OT 等", "allowUnknown": true, "unknownLabel": "なし/不明"}, {"key": "specialist_count", "label": "専門職員（人数）", "type": "number", "required": false, "placeholder": "例：1", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "room_count", "label": "施設・設備の概要（居室数）", "type": "number", "required": false, "placeholder": "例：10", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "equipment_overview", "label": "施設・設備の概要（設備等）", "type": "textarea", "required": false, "placeholder": "例：エレベーター、スプリンクラー、バリアフリー対応 など", "allowUnknown": true, "unknownLabel": "不明"}]}, {"id": "S1P3", "title": "② 理念・基本方針", "intro": "理念・基本方針を記入してください。", "fields": [{"key": "philosophy", "label": "理念・基本方針", "type": "textarea", "required": true, "placeholder": "理念・基本方針を記入", "allowUnknown": false}]}, {"id": "S1P4", "title": "③ 施設・事業所の特徴的な取組", "intro": "施設・事業所の特徴的な取組を記入してください。", "fields": [{"key": "unique_initiatives", "label": "特徴的な取組", "type": "textarea", "required": true, "placeholder": "例：地域連携、家族支援、職員研修、支援の工夫など", "allowUnknown": false}]}, {"id": "S1P5", "title": "④ 第三者評価の受審状況", "intro": "評価実施期間・受審回数などを入力してください（不明は「不明」で可）。", "fields": [{"key": "eval_contract_date", "label": "評価実施期間（契約日）", "type": "date", "required": true, "placeholder": "", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "eval_result_date", "label": "評価実施期間（評価結果確定日）", "type": "date", "required": true, "placeholder": "", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "times_received", "label": "受審回数", "type": "number", "required": true, "placeholder": "例：2", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "previous_received_year", "label": "前回の受審時期（年度）", "type": "text", "required": true, "placeholder": "例：平成○年度 / 令和○年度", "allowUnknown": true, "unknownLabel": "不明"}]}, {"id": "S1P6", "title": "【自己評価の実施】", "intro": "自己評価の担当者・実施体制等を入力してください。", "fields": [{"key": "selfeval_person_in_charge", "label": "①担当者", "type": "text", "required": true, "placeholder": "例：施設長、サービス管理責任者 など", "allowUnknown": false}, {"key": "selfeval_structure", "label": "②自己評価の実施体制等", "type": "textarea", "required": true, "placeholder": "例：施設長、サービス管理責任者、グループ主任（2名）による合議。月1回（計4回程度）打ち合わせ。", "allowUnknown": false}, {"key": "selfeval_issues", "label": "③課題等（任意）", "type": "textarea", "required": false, "placeholder": "全体に関する課題や疑問点があれば記入", "allowUnknown": true, "unknownLabel": "なし"}]}]};
+
+let state = loadState();
+state.step1 = state.step1 || {};
+state.nav = state.nav || {};
+state.nav.s1 = Number.isInteger(state.nav.s1) ? state.nav.s1 : 0;
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("入力をリセットします（ブラウザ内の保存データが消えます）。よろしいですか？")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+function keyUnknown(key){ return `${key}__unknown`; }
+
+function isFilled(field){
+  const unk = !!state.step1[keyUnknown(field.key)];
+  if (field.allowUnknown && unk) return true;
+  const v = state.step1[field.key];
+  return v !== undefined && v !== null && String(v).trim().length > 0;
+}
+
+function isPageDone(idx){
+  const page = CONFIG.pages[idx];
+  return (page.fields || []).every(f => !f.required || isFilled(f));
+}
+
+function countPages(){
+  const total = CONFIG.pages.length;
+  let done = 0;
+  for (let i=0;i<total;i++) if (isPageDone(i)) done++;
+  return {total, done, pct: total===0?0:Math.round(done/total*100)};
+}
+
+function render(){
+  const p = countPages();
+  document.getElementById("progressText").textContent = `進捗：${p.pct}%`;
+  document.getElementById("progressDetail").textContent = `（${p.done} / ${p.total}）`;
+  document.getElementById("progressBar").style.width = `${p.pct}%`;
+  document.getElementById("stepPill").textContent = `① 基本情報（${state.nav.s1+1}/${p.total}）`;
+
+  const page = CONFIG.pages[state.nav.s1];
+  const area = document.getElementById("content-area");
+
+  let html = `
+    <div class="card">
+      <div class="meta-line">
+        <span class="meta-badge"><strong>基本情報</strong></span>
+        <span class="meta-badge">ページ <strong>${state.nav.s1+1}/${CONFIG.pages.length}</strong></span>
+        <span class="meta-badge">必須は <span class="req">＊</span></span>
+      </div>
+      <div class="question-title">${escapeHtml(page.title)}</div>
+      <div class="instruction">${escapeHtml(page.intro)}</div>
+  `;
+
+  const makeField = (f) => {
+    const unkKey = keyUnknown(f.key);
+    const isUnk = !!state.step1[unkKey];
+    const req = f.required ? '<span class="req">＊</span>' : '';
+    const ph = f.placeholder ? `placeholder="${escapeHtml(f.placeholder)}"` : '';
+    const id = `f_${f.key}`;
+
+    const disabled = (f.allowUnknown && isUnk) ? "disabled" : "";
+    const value = (state.step1[f.key] ?? "");
+
+    let inputHtml = "";
+    if (f.type === "textarea") {
+      inputHtml = `<textarea id="${id}" ${ph} ${disabled} onchange="updateField('${f.key}', this.value)">${escapeHtml(value)}</textarea>`;
+    } else {
+      const type = (f.type === "number") ? "number" : (f.type === "date" ? "date" : "text");
+      inputHtml = `<input type="${type}" id="${id}" ${ph} ${disabled} value="${escapeHtml(value)}" onchange="updateField('${f.key}', this.value)"/>`;
+    }
+
+    let unknownHtml = "";
+    if (f.allowUnknown) {
+      const label = f.unknownLabel || "不明";
+      unknownHtml = `
+        <div class="unknown">
+          <label style="font-weight:700; margin:0;">
+            <input type="checkbox" ${isUnk ? "checked":""} onchange="toggleUnknown('${f.key}', this.checked)"/>
+            ${escapeHtml(label)}
+          </label>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="form-group">
+        <label for="${id}">${escapeHtml(f.label)}${req}</label>
+        ${inputHtml}
+        ${unknownHtml}
+      </div>
+    `;
+  };
+
+  const fields = page.fields || [];
+  let i=0;
+  while(i<fields.length){
+    const f1 = fields[i];
+    const f2 = fields[i+1];
+    const canPair = f2 && (f1.type !== "textarea") && (f2.type !== "textarea") && (f1.label.length <= 14) && (f2.label.length <= 14);
+    if (canPair) {
+      html += `<div class="form-row"><div class="form-col">${makeField(f1)}</div><div class="form-col">${makeField(f2)}</div></div>`;
+      i += 2;
+    } else {
+      html += makeField(f1);
+      i += 1;
+    }
+  }
+
+  html += `
+      <div class="hint">入力は自動保存されます（このブラウザ内）。</div>
+      <div class="warn" id="pageWarn">必須項目が未入力です。入力後に「次へ進む」が有効になります。</div>
+    </div>
+  `;
+
+  area.innerHTML = html;
+
+  document.getElementById("prevBtn").disabled = (state.nav.s1 === 0);
+  document.getElementById("nextBtn").textContent = (state.nav.s1 === CONFIG.pages.length-1) ? "完了" : "次へ進む";
+  validate();
+}
+
+function validate(){
+  const ok = isPageDone(state.nav.s1);
+  document.getElementById("nextBtn").disabled = !ok;
+  const warn = document.getElementById("pageWarn");
+  if (warn) warn.style.display = ok ? "none" : "block";
+}
+
+window.updateField = (key, value) => {
+  state.step1[key] = value;
+  saveState(state);
+  validate();
+  const p = countPages();
+  document.getElementById("progressText").textContent = `進捗：${p.pct}%`;
+  document.getElementById("progressDetail").textContent = `（${p.done} / ${p.total}）`;
+  document.getElementById("progressBar").style.width = `${p.pct}%`;
+};
+
+window.toggleUnknown = (key, checked) => {
+  state.step1[keyUnknown(key)] = checked;
+  if (checked) state.step1[key] = "";
+  saveState(state);
+  render();
+};
+
+document.getElementById("prevBtn").addEventListener("click", () => {
+  if (state.nav.s1 > 0) state.nav.s1--;
+  saveState(state);
+  render();
+  window.scrollTo(0,0);
+});
+
+document.getElementById("nextBtn").addEventListener("click", () => {
+  if (!isPageDone(state.nav.s1)) return;
+  if (state.nav.s1 < CONFIG.pages.length-1) {
+    state.nav.s1++;
+    saveState(state);
+    render();
+    window.scrollTo(0,0);
+  } else {
+    saveState(state);
+    alert("① 基本情報の入力が完了しました（ブラウザに保存されています）。");
+  }
+});
+
+render();
+
+</script>
+</body>
+</html>
+</template>
+<template id="tpl2"><!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>自己評価② 共通評価基準（モック）</title>
+  <style>
+:root {
+  --primary: #ff6a00;
+  --primary-light: #fff0e6;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #334155;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #ef4444;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+header {
+  background: var(--card);
+  border-bottom: 2px solid var(--primary);
+  padding: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.container { max-width: 860px; margin: 1.5rem auto; padding: 0 1rem; }
+.topbar {
+  max-width: 860px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+}
+.brand h1 { margin:0; font-size: 1.15rem; }
+.brand .sub { font-size: .82rem; color: var(--muted); margin-top:.15rem; }
+
+.steps {
+  display:flex; justify-content: space-between;
+  margin: 1.2rem 0 1.2rem;
+  position: relative;
+}
+.steps::before {
+  content:"";
+  position:absolute; top:50%; left:0; right:0;
+  height:2px; background: var(--border);
+  transform: translateY(-50%);
+  z-index:1;
+}
+.step {
+  width:40px; height:40px; border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900;
+  z-index:2; position:relative;
+}
+.step.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.step.disabled { opacity:.45; }
+.step a { color: inherit; text-decoration:none; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+.step-label {
+  position:absolute; top:45px; font-size: .75rem;
+  white-space: nowrap; color: var(--muted);
+}
+
+.progress-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .8rem 1rem;
+  display:flex; flex-direction:column; gap: .5rem;
+  margin-bottom: 1rem;
+}
+.progress-row {
+  display:flex; justify-content: space-between; align-items:center; gap:.75rem;
+  font-size: .9rem;
+}
+.pill {
+  display:inline-flex; align-items:center;
+  padding: .25rem .6rem; border-radius: 999px;
+  background: var(--primary-light); color: var(--primary);
+  font-weight: 900; font-size: .8rem; white-space: nowrap;
+}
+.bar {
+  width:100%; height:10px; background: var(--border);
+  border-radius:999px; overflow:hidden;
+}
+.bar > div { height:100%; width:0%; background: var(--primary); transition: width .25s ease; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.6rem;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  margin-bottom: 1rem;
+}
+.question-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  margin-bottom: .35rem;
+  color: var(--primary);
+}
+.meta-line {
+  display:flex; flex-wrap: wrap; gap:.5rem; align-items:center;
+  font-size:.8rem; color: var(--muted); margin-bottom:.6rem;
+}
+.meta-badge {
+  display:inline-flex; align-items:center;
+  padding:.2rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+}
+.meta-badge strong { color: var(--text); }
+
+/* === checkpoints === */
+.checkpoints {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  margin: 1rem 0 1.2rem;
+}
+.checkpoints.invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(239,68,68,.12); }
+.check-head {
+  background: var(--primary-light);
+  padding: .85rem 1rem;
+  display:flex; justify-content: space-between; align-items:flex-start; gap:1rem;
+  border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.check-head-title { font-weight: 900; color: var(--primary); font-size: 1.0rem; }
+.check-head-desc { color: var(--muted); font-size: .85rem; margin-top: .15rem; }
+.chip {
+  display:inline-flex; align-items:center; justify-content:center;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 900;
+  font-size: .85rem;
+  min-width: 90px;
+}
+.check-body { padding: .9rem 1rem 1rem; }
+.check-item, .check-none {
+  display:flex; align-items:flex-start; gap: .9rem;
+  padding: .95rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background:#fff;
+  margin-bottom: .75rem;
+  cursor:pointer;
+}
+.check-item { border-left: 6px solid var(--primary-light); }
+.check-item.checked { background: var(--primary-light); border-color: rgba(255,106,0,.35); border-left-color: var(--primary); }
+.check-none { border-left: 6px solid #f1f5f9; }
+.check-none.checked { background:#f8fafc; border-color:#cbd5e1; border-left-color:#94a3b8; }
+.check-item:hover, .check-none:hover { background: #fff7f0; }
+.check-item input, .check-none input { width: 22px; height: 22px; margin-top: 2px; flex: 0 0 auto; }
+.check-text {
+  font-size: .95rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+.check-note { font-size: .85rem; color: var(--muted); margin-top: .35rem; }
+.warnline {
+  display:none;
+  margin-top: .75rem;
+  padding: .7rem .9rem;
+  border-radius: 12px;
+  background: rgba(239,68,68,.08);
+  border: 1px solid rgba(239,68,68,.25);
+  color: var(--danger);
+  font-weight: 900;
+  font-size: .9rem;
+}
+
+.instruction {
+  font-size:.95rem; color: var(--muted);
+  margin: 0 0 .65rem;
+  font-weight: 900;
+}
+.eval-options { display:flex; gap:.75rem; flex-wrap: wrap; margin-top:.4rem; }
+.eval-btn {
+  flex:1; min-width: 180px;
+  padding: .95rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background:#fff;
+  cursor:pointer;
+  font-weight: 900;
+  text-align:center;
+  user-select:none;
+  transition: all .2s;
+}
+.eval-btn:hover { border-color: var(--primary); }
+.eval-btn.selected { background: var(--primary); color:#fff; border-color: var(--primary); }
+
+.form-group { margin-top: 1rem; }
+textarea {
+  width:100%;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 1rem;
+  outline:none;
+  min-height: 140px;
+}
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255,106,0,.15);
+}
+label { display:block; font-weight:900; margin-bottom:.35rem; }
+.req { color: var(--danger); font-weight: 900; margin-left: .25rem; }
+
+.nav-buttons {
+  display:flex; justify-content: space-between; gap:.75rem;
+  margin: 1.2rem 0 2rem;
+}
+.btn {
+  padding:.85rem 1.6rem;
+  border-radius: 999px;
+  font-weight: 900;
+  cursor:pointer;
+  border:none;
+  font-size: 1rem;
+  user-select:none;
+  transition: opacity .2s, transform .05s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-prev { background: var(--border); color: var(--text); }
+.btn-next { background: var(--primary); color:#fff; }
+.btn-ghost { background:#fff; border:1px solid var(--border); color: var(--text); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+
+.hint { font-size:.85rem; color: var(--muted); margin-top: .6rem; }
+.small-actions { display:flex; gap:.5rem; flex-wrap: wrap; align-items:center; }
+.small-actions .btn { padding: .55rem 1rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <h1>自己評価② 共通評価基準（モック）</h1>
+      <div class="sub">PDF②「共通評価基準」。1設問ずつ入力（必須：着眼点チェック・自己評価結果・判断理由）</div>
+    </div>
+    <div class="small-actions">
+      <a class="btn btn-ghost" href="01_自己評価_①基本情報.html" style="text-decoration:none; display:inline-flex; align-items:center;">①へ</a>
+      <button id="resetBtn" class="btn btn-next">リセット</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="steps">
+    <div class="step" id="st-1"><a href="01_自己評価_①基本情報.html">1</a><span class="step-label">①基本情報</span></div>
+    <div class="step active" id="st-2"><a href="02_自己評価_②共通基準_v3.html">2</a><span class="step-label">②共通基準</span></div>
+    <div class="step disabled" id="st-3"><a href="#" onclick="return false;">3</a><span class="step-label">③内容基準</span></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-row">
+      <div><strong id="progressText">進捗：0%</strong> <span style="color:var(--muted);" id="progressDetail">（0 / 0）</span></div>
+      <div class="pill" id="stepPill">② 共通基準</div>
+    </div>
+    <div class="bar"><div id="progressBar"></div></div>
+  </div>
+
+  <div id="content-area"></div>
+
+  <div class="nav-buttons">
+    <button id="prevBtn" class="btn btn-prev">戻る</button>
+    <button id="nextBtn" class="btn btn-next">次へ進む</button>
+  </div>
+
+  <div class="hint">
+    ※モックのため、データ共有（JSON出力/取込）は省略しています。入力データはこのPCのブラウザ内に自動保存されます。<br/>
+    ※必須：評価の着眼点（最低1つチェック or 該当なし）／自己評価結果（a,b,c）／判断した理由（10文字以上）
+  </div>
+</div>
+
+<script>
+
+const STORAGE_KEY = "daisansha_eval_mock_split_v1";
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveState(state) {
+  state.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+function compactSpaces(str) {
+  return String(str ?? "").replace(/\s+/g, " ").trim();
+}
+function stripTailNoise(str) {
+  let s = compactSpaces(str);
+  const cut = [
+    /【共通評価基準】.*$/u,
+    /自己\s*評価結果.*$/u,
+    /☑\s*評価の着眼点.*$/u,
+    /評価の着眼点\(.*$/u,
+    /判断した理由・特記事項等.*$/u,
+    /\s[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]\s*[-－]\s*\d.*$/u,
+    /\s[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]\s*[-－].*$/u,
+  ];
+  for (const re of cut) s = s.replace(re, "").trim();
+  s = s.replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]$/u, "").trim();
+  return s;
+}
+function formatCheckpoint(str) {
+  let s = stripTailNoise(str);
+  const parts = s.split("。").map(p => p.trim()).filter(Boolean);
+  if (parts.length <= 1) return escapeHtml(s);
+  return parts.map(p => escapeHtml(p + "。")) .join("<br>");
+}
+
+
+const CONFIG = {"items": [{"id": "COM001", "no": "1①", "title": "理念、基本方針が明文化され周知が図られている。", "checkpoints": ["理念、基本方針が法人、福祉施設・事業所内の文書や広報媒体（パンフレット、ホームページ等） に記載されている。", "理念は、法人、福祉施設・事業所が実施する福祉サービスの内容や特性を踏まえた法人、福祉 施設・事業所の使命や目指す方向、考え方を読み取ることができる。", "基本方針は、法人の理念との整合性が確保されているとともに、職員の行動規範となるよう具体的 な内容となっている。", "理念や基本方針は、会議や研修会での説明、会議での協議等をもって、職員への周知が図られ ている。", "理念や基本方針は、わかりやすく説明した資料を作成するなどの工夫がなされ、利用者や家族へ の周知が図られている。", "理念や基本方針の周知状況を確認し、継続的な取組を行っている。 Ⅰ-２ 経営状況の把握 Ⅰ-２-(１) 経営環境の変化等に適切に対応している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM002", "no": "2①", "title": "事業経営をとりまく環境と経営状況が的確に把握・ 分析されている。", "checkpoints": ["社会福祉事業全体の動向について、具体的に把握し分析している。", "地域の各種福祉計画の策定動向と内容を把握し分析している。", "利用者数・利用者像等、福祉サービスのニーズ、潜在的利用者に関するデータを収集するなど、 法人（福祉施設・事業所）が位置する地域での特徴・変化等の経営環境や課題を把握し分析して いる。", "定期的に福祉サービスのコスト分析や福祉サービス利用者の推移、利用率等の分析を行ってい る。"]}, {"id": "COM003", "no": "3②", "title": "経営課題を明確にし、具体的な取り組みを進めてい る。", "checkpoints": ["経営環境や実施する福祉サービスの内容、組織体制や設備の整備、職員体制、人材育成、財務 状況等の現状分析にもとづき、具体的な課題や問題点を明らかにしている。", "経営状況や改善すべき課題について、役員（理事・監事等）間での共有がなされている。", "経営状況や改善すべき課題について、職員に周知している。", "経営課題の解決・改善に向けて具体的な取組が進められている。 Ⅰ-３ 事業計画の策定 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM004", "no": "4①", "title": "中・長期的なビジョンを明確にした計画が策定され ている。", "checkpoints": ["中・長期計画において、理念や基本方針の実現に向けた目標（ビジョン）を明確にしている。", "中・長期計画は、経営課題や問題点の解決・改善に向けた具体的な内容になっている。", "中・長期計画は、数値目標や具体的な成果等を設定することなどにより、実施状況の評価を行え る内容となっている。", "中・長期計画は必要に応じて見直しを行っている。"]}, {"id": "COM005", "no": "5②", "title": "中・長期計画を踏まえた単年度の計画が策定されて いる。", "checkpoints": ["単年度の計画には、中・長期計画の内容を反映した単年度における事業内容が具体的に示され ている。", "単年度の事業計画は、実行可能な具体的な内容となっている。", "単年度の事業計画は、単なる「行事計画」になっていない。", "単年度の事業計画は、数値目標や具体的な成果等を設定することなどにより、実施状況の評価を 行える内容となっている。 【共通評価基準】 障害者・児版福祉サービス自己評価シート②"]}, {"id": "COM006", "no": "6①", "title": "事業計画の策定と実施状況の把握や評価・見直しが 組織的に行われ、職員が理解している。", "checkpoints": ["事業計画が、職員等の参画や意見の集約・反映のもとで策定されている。", "計画期間中において、事業計画の実施状況が、あらかじめ定められた時期、手順にもとづいて把 握されている。", "事業計画が、あらかじめ定められた時期、手順にもとづいて評価されている。", "評価の結果にもとづいて事業計画の見直しを行っている。", "事業計画が、職員に周知（会議や研修会における説明等が）されており、理解を促すための取組 を行っている。"]}, {"id": "COM007", "no": "7②", "title": "事業計画は、利用者等に周知され、理解を促してい る。", "checkpoints": ["事業計画の主な内容が、利用者や家族等に周知（配布、掲示、説明等）されている。", "事業計画の主な内容を利用者会や家族会等で説明している。", "事業計画の主な内容を分かりやすく説明した資料を作成するなどの方法によって、利用者等がより 理解しやすいような工夫を行っている。", "事業計画については、利用者等の参加を促す観点から周知、説明の工夫を行っている。 Ⅰ-４ 福祉サービスの質の向上への組織的・計画的な取組 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM008", "no": "8①", "title": "福祉サービスの質の向上に向けた取組が組織的に行 われ、機能している。", "checkpoints": ["組織的にＰＤＣＡサイクルにもとづく福祉サービスの質の向上に関する取組を実施している。", "福祉サービスの内容について組織的に評価（C：Check）を行う体制が整備されている。", "定められた評価基準にもとづいて、年に１回以上自己評価を行うとともに、第三者評価等を定期的 に受審している。", "評価結果を分析・検討する場が、組織として位置づけられ実行されている。"]}, {"id": "COM009", "no": "9②", "title": "評価結果にもとづき組織として取組むべき課題を明 確にし、計画的な改善策を実施している。", "checkpoints": ["評価結果を分析した結果やそれにもとづく課題が文書化されている。", "職員間で課題の共有化が図られている。", "評価結果から明確になった課題について、職員の参画のもとで改善策や改善計画を策定する仕 組みがある。", "評価結果にもとづく改善の取組を計画的に行っている。", "改善策や改善の実施状況の評価を実施するとともに、必要に応じて改善計画の見直しを行ってい る。 Ⅱ 組織の運営管理 Ⅱ-１ 管理者の責任とリーダーシップ Ⅱ-１-(１) 管理者の責任が明確にされている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM010", "no": "10①", "title": "管理者は、自らの役割と責任を職員に対して表明し 理解を図っている。", "checkpoints": ["管理者は、自らの福祉施設・事業所の経営・管理に関する方針と取組を明確にしている。", "管理者は、自らの役割と責任について、組織内の広報誌等に掲載し表明している。", "管理者は、自らの役割と責任を含む職務分掌等について、文書化するとともに、会議や研修にお いて表明し周知が図られている。", "平常時のみならず、有事（災害、事故等）における管理者の役割と責任について、不在時の権限 委任等を含め明確化されている。"]}, {"id": "COM011", "no": "11②", "title": "遵守すべき法令等を正しく理解するための取組を 行っている。", "checkpoints": ["管理者は、遵守すべき法令等を十分に理解しており、利害関係者（取引事業者、行政関係者等） との適正な関係を保持している。", "管理者は、法令遵守の観点での経営に関する研修や勉強会に参加している。", "管理者は、環境への配慮等も含む幅広い分野について遵守すべき法令等を把握し、取組を行っ ている。", "管理者は、職員に対して遵守すべき法令等を周知し、また遵守するための具体的な取組を行って いる。"]}, {"id": "COM012", "no": "12①", "title": "福祉サービスの質の向上に意欲をもち、その取組に 指導力を発揮している。", "checkpoints": ["管理者は、実施する福祉サービスの質の現状について定期的、継続的に評価・分析を行ってい る。", "管理者は、福祉サービスの質に関する課題を把握し、改善のための具体的な取組を明示して指 導力を発揮している。", "管理者は、福祉サービスの質の向上について組織内に具体的な体制を構築し、自らもその活動に 積極的に参画している。", "管理者は、福祉サービスの質の向上について、職員の意見を反映するための具体的な取組を 行っている。", "管理者は、福祉サービスの質の向上について、職員の教育・研修の充実を図っている。"]}, {"id": "COM013", "no": "13②", "title": "経営の改善や業務の実効性を高める取組に指導力を 発揮している。", "checkpoints": ["管理者は、経営の改善や業務の実効性の向上に向けて、人事、労務、財務等を踏まえ分析を 行っている。", "管理者は、組織の理念や基本方針の実現に向けて、人員配置、職員の働きやすい環境整備等、 具体的に取り組んでいる。", "管理者は、経営の改善や業務の実効性の向上に向けて、組織内に同様の意識を形成するための 取組を行っている。", "管理者は、経営の改善や業務の実効性を高めるために組織内に具体的な体制を構築し、自らも その活動に積極的に参画している。 Ⅱ-２ 福祉人材の確保・育成 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM014", "no": "14①", "title": "必要な福祉人材の確保・定着等に関する具体的な計 画が確立し、取組が実施されている。", "checkpoints": ["必要な福祉人材や人員体制に関する基本的な考え方や、福祉人材の確保と育成に関する方針 が確立している。", "福祉サービスの提供に関わる専門職（有資格の職員）の配置等、必要な福祉人材や人員体制に ついて具体的な計画がある。", "計画にもとづいた人材の確保や育成が実施されている。", "法人（福祉施設・事業所）として、効果的な福祉人材確保（採用活動等）を実施している。"]}, {"id": "COM015", "no": "15②", "title": "総合的な人事管理が行われている。", "checkpoints": ["法人（福祉施設・事業所）の理念・基本方針にもとづき「期待する職員像等」を明確にしている。", "人事基準（採用、配置、異動、昇進・昇格等に関する基準）が明確に定められ、職員等に周知され ている。", "一定の人事基準にもとづき、職員の専門性や職務遂行能力、職務に関する成果や貢献度等を評 価している。", "職員処遇の水準について、処遇改善の必要性等を評価・分析するための取組を行っている。", "把握した職員の意向・意見や評価・分析等にもとづき、改善策を検討・実施している。", "職員が、自ら将来の姿を描くことができるような総合的な仕組みづくりができている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM016", "no": "16①", "title": "職員の就業状況や意向を把握し、働きやすい職場づ くりに取組んでいる。", "checkpoints": ["職員の就業状況や意向の把握等にもとづく労務管理に関する責任体制を明確にしている。", "職員の有給休暇の取得状況や時間外労働のデータを定期的に確認するなど、職員の就業状況 を把握している。", "職員の心身の健康と安全の確保に努め、その内容を職員に周知している。", "定期的に職員との個別面談の機会を設ける、職員の悩み相談窓口を組織内に設置するなど、職 員が相談しやすいような組織内の工夫をしている。", "職員の希望の聴取等をもとに、総合的な福利厚生を実施している。", "ワーク・ライフ・バランスに配慮した取組を行っている。", "改善策については、福祉人材や人員体制に関する具体的な計画に反映し実行している。", "福祉人材の確保、定着の観点から、組織の魅力を高める取組や働きやすい職場づくりに関する取 組を行っている。 Ⅱ-２-(２) 職員の就業状況に配慮がなされている。"]}, {"id": "COM017", "no": "17①", "title": "職員一人ひとりの育成に向けた取組を行っている。", "checkpoints": ["組織として「期待する職員像」を明確にし、職員一人ひとりの目標管理のための仕組みが構築され ている。", "個別面接を行う等組織の目標や方針を徹底し、コミュニケーションのもとで職員一人ひとりの目標 が設定されている。", "職員一人ひとりの目標の設定は、目標項目、目標水準、目標期限が明確にされた適切なものと なっている。", "職員一人ひとりが設定した目標について、中間面接を行うなど、適切に進捗状況の確認が行われ ている。", "職員一人ひとりが設定した目標について、年度当初・年度末（期末）面接を行うなど、目標達成度 の確認を行っている。"]}, {"id": "COM018", "no": "18②", "title": "職員の教育・研修に関する基本方針や計画が策定さ れ、教育・研修が実施されている。", "checkpoints": ["組織が目指す福祉サービスを実施するために、基本方針や計画の中に、「期待する職員像」を明 示している。", "現在実施している福祉サービスの内容や目標を踏まえて、基本方針や計画の中に、組織が職員 に必要とされる専門技術や専門資格を明示している。", "策定された教育・研修計画にもとづき、教育・研修が実施されている。", "定期的に計画の評価と見直しを行っている。", "定期的に研修内容やカリキュラムの評価と見直しを行っている。"]}, {"id": "COM019", "no": "19③", "title": "職員一人ひとりの教育・研修の機会が確保されてい る。", "checkpoints": ["個別の職員の知識、技術水準、専門資格の取得状況等を把握している。", "新任職員をはじめ職員の経験や習熟度に配慮した個別的なＯＪＴが適切に行われている。", "階層別研修、職種別研修、テーマ別研修等の機会を確保し、職員の職務や必要とする知識・技 術水準に応じた教育・研修を実施している。", "外部研修に関する情報提供を適切に行うとともに、参加を勧奨している。", "職員一人ひとりが、教育・研修の場に参加できるよう配慮している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM020", "no": "20①", "title": "実習生等の福祉サービスに関わる専門職の 研修・育成について体制を整備し、 積極的な取組をしている。", "checkpoints": ["実習生等の福祉サービスに関わる専門職の教育・育成に関する基本姿勢を明文化している。", "実習生等の福祉サービスの専門職の教育・育成についてのマニュアルが整備されている。", "専門職種の特性に配慮したプログラムを用意している。", "指導者に対する研修を実施している。", "実習生については、学校側と、実習内容について連携してプログラムを整備するとともに、実習期 間中においても継続的な連携を維持していくための工夫を行っている。 Ⅱ-３ 運営の透明性の確保 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM021", "no": "21①", "title": "運営の透明性を確保するための情報公開が行われて いる。", "checkpoints": ["ホームページ等の活用により、法人、福祉施設・事業所の理念や基本方針、提供する福祉サービ スの内容、事業計画、事業報告、予算、決算情報が適切に公開されている。", "福祉施設・事業所における地域の福祉向上のための取組の実施状況、第三者評価の受審、苦 情・相談の体制や内容について公表している。", "第三者評価の受審結果、苦情・相談の体制や内容にもとづく改善・対応の状況について公表して いる。", "法人（福祉施設・事業所）の理念、基本方針やビジョン等について、社会・地域に対して明示・説 明し、法人（福祉施設・事業所）の存在意義や役割を明確にするように努めている。", "地域へ向けて、理念や基本方針、事業所で行っている活動等を説明した印刷物や広報誌等を配 布している。"]}, {"id": "COM022", "no": "22②", "title": "公正かつ透明性の高い適正な経営・運営のための取 組が行われている。", "checkpoints": ["福祉施設・事業所における事務、経理、取引等に関するルール、職務分掌と権限・責任が明確に され、職員等に周知している。", "福祉施設・事業所における事務、経理、取引等について内部監査を実施するなど、定期的に確認 されている。", "福祉施設・事業所の事業、財務について、外部の専門家による監査支援等を実施している。", "外部の専門家による監査支援等の結果や指摘事項にもとづいて、経営改善を実施している。 Ⅱ-３-(１) 運営の透明性を確保するための取組が 行われている。"]}, {"id": "COM023", "no": "23①", "title": "利用者と地域との交流を広げるための取組を行って いる。", "checkpoints": ["地域との関わり方について基本的な考え方を文書化している。", "活用できる社会資源や地域の情報を収集し、掲示板の利用等で利用者に提供している。", "利用者の個別的状況に配慮しつつ地域の行事や活動に参加する際、必要があれば職員やボラン ティアが支援を行う体制が整っている。", "福祉施設・事業所や利用者への理解を得るために、地域の人々と利用者との交流の機会を定期 的に設けている。", "利用者の買い物や通院等日常的な活動についても、定型的でなく個々の利用者のニーズに応じ て、地域における社会資源を利用するよう推奨している。"]}, {"id": "COM024", "no": "24②", "title": "ボランティア等の受入れに対する基本姿勢を明確に し体制を確立している。", "checkpoints": ["ボランティア受入れに関する基本姿勢を明文化している。", "地域の学校教育等への協力について基本姿勢を明文化している。", "ボランティア受入れについて、登録手続、ボランティアの配置、事前説明等に関する項目が記載 されたマニュアルを整備している。", "ボランティアに対して利用者との交流を図る視点等で必要な研修、支援を行っている。", "学校教育への協力を行っている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM025", "no": "25①", "title": "福祉施設・事業所として必要な社会資源を明確に し、関係機関等との連携が適切に行われている。", "checkpoints": ["当該地域の関係機関・団体について、個々の利用者の状況に対応できる社会資源を明示したリ ストや資料を作成している。", "職員会議で説明するなど、職員間で情報の共有化が図られている。", "関係機関・団体と定期的な連絡会等を行っている。", "地域の関係機関・団体の共通の問題に対して、解決に向けて協働して具体的な取組を行ってい る。", "地域に適当な関係機関・団体がない場合には、利用者のアフターケア等を含め、地域でのネット ワーク化に取り組んでいる。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM026", "no": "26①", "title": "地域の福祉ニーズ等を把握するための取組が行われ ている。", "checkpoints": ["福祉施設・事業所（法人）が実施する事業や運営委員会の開催、関係機関・団体との連携、地域 の各種会合への参加、地域住民との交流活動などを通じて、地域の福祉ニーズや生活課題等の 把握に努めている。"]}, {"id": "COM027", "no": "27②", "title": "地域の福祉ニーズ等にもとづく公益的な事業・活動 が行われている。", "checkpoints": ["把握した福祉ニーズ等にもとづいて、法で定められた社会福祉事業にとどまらない地域貢献に関 わる事業・活動を実施している。", "把握した福祉ニーズ等にもとづいた具体的な事業・活動を、計画等で明示している。", "多様な機関等と連携して、社会福祉分野のみならず、地域コミュニティの活性化やまちづくりなど にも貢献している。", "福祉施設・事業所（法人）が有する福祉サービスの提供に関するノウハウや専門的な情報を、地 域に還元する取組を積極的に行っている。", "地域の防災対策や、被災時における福祉的な支援を必要とする人びと、住民の安全・安心のため の備えや支援の取組を行っている。"]}, {"id": "COM028", "no": "28①", "title": "利用者を尊重した福祉サービス提供について共通の 理解をもつための取組を行っている。", "checkpoints": ["理念や基本方針に、利用者を尊重した福祉サービスの実施について明示し、職員が理解し実践 するための取組を行っている。", "利用者を尊重した福祉サービスの提供に関する「倫理綱領」や規程等を策定し、職員が理解し実 践するための取組を行っている。", "利用者を尊重した福祉サービス提供に関する基本姿勢が、個々の福祉サービスの標準的な実施 方法等に反映されている。", "利用者の尊重や基本的人権への配慮について、組織で勉強会・研修を実施している。", "利用者の尊重や基本的人権への配慮について、定期的に状況の把握・評価等を行い、必要な対 応を図っている。"]}, {"id": "COM029", "no": "29②", "title": "利用者のプライバシー保護に配慮した福祉サービス 提供が行われている。", "checkpoints": ["利用者のプライバシー保護について、社会福祉事業に携わる者としての姿勢・責務等を明記した 規程・マニュアル等が整備され、職員への研修によりその理解が図られている。", "規程・マニュアル等にもとづいて、プライバシーに配慮した福祉サービスが実施されている。", "一人ひとりの利用者にとって、生活の場にふさわしい快適な環境を提供し、利用者のプライバシー を守れるよう設備等の工夫を行っている。", "利用者や家族にプライバシー保護に関する取組を周知している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM030", "no": "30①", "title": "利用希望者に対して福祉サービス選択に必要な情報 を積極的に提供している。", "checkpoints": ["理念や基本方針、実施する福祉サービスの内容や福祉施設・事業所の特性等を紹介した資料 を、公共施設等の多くの人が入手できる場所に置いている。", "組織を紹介する資料は、言葉遣いや写真・図・絵の使用等で誰にでもわかるような内容にしてい る。", "福祉施設・事業所の利用希望者については、個別にていねいな説明を実施している。", "見学、体験入所、一日利用等の希望に対応している。", "利用希望者に対する情報提供について、適宜見直しを実施している。"]}, {"id": "COM031", "no": "31②", "title": "福祉サービスの開始・変更にあたり利用者等にわか りやすく説明している。", "checkpoints": ["サービス開始・変更時の福祉サービスの内容に関する説明と同意にあたっては、利用者の自己決 定を尊重している。", "サービス開始・変更時には、利用者がわかりやすいように工夫した資料を用いて説明している。", "説明にあたっては、利用者や家族等が理解しやすいような工夫や配慮を行っている。", "サービス開始・変更時には、利用者や家族等の同意を得たうえでその内容を書面で残している。", "意思決定が困難な利用者への配慮についてルール化され、適正な説明、運用が図られている。"]}, {"id": "COM032", "no": "32③", "title": "福祉施設・事業所の変更や家庭への移行等に あたり福祉サービスの継続性に配慮した対応を 行っている。", "checkpoints": ["福祉サービスの内容の変更にあたり、従前の内容から著しい変更や不利益が生じないように配慮 されている。", "他の福祉施設・事業所や地域・家庭への移行にあたり、福祉サービスの継続性に配慮した手順と 引継ぎ文書を定めている。", "福祉サービスの利用が終了した後も、組織として利用者や家族等が相談できるように担当者や窓 口を設置している。", "福祉サービスの利用が終了した時に、利用者や家族等に対し、その後の相談方法や担当者につ いて説明を行い、その内容を記載した文書を渡している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM033", "no": "33①", "title": "利用者満足の向上を目的とする仕組みを整備し、取 組を行っている。", "checkpoints": ["利用者満足に関する調査が定期的に行われている。", "利用者への個別の相談面接や聴取、利用者懇談会が、利用者満足を把握する目的で定期的に 行われている。", "職員等が、利用者満足を把握する目的で、利用者会や家族会等に出席している。", "利用者満足に関する調査の担当者等の設置や、把握した結果を分析・検討するために、利用者 参画のもとで検討会議の設置等が行われている。", "分析・検討の結果にもとづいて具体的な改善を行っている。 Ⅲ-１-(３) 利用者満足の向上に努めている。"]}, {"id": "COM034", "no": "34①", "title": "苦情解決の仕組みが確立しており、周知・機能して いる。", "checkpoints": ["苦情解決の体制（苦情解決責任者の設置、苦情受付担当者の設置、第三者委員の設置）が整 備されている。", "苦情解決の仕組みをわかりやすく説明した掲示物が掲示され、資料を利用者等に配布し説明して いる。", "苦情記入カードの配布やアンケート（匿名）を実施するなど、利用者や家族が苦情を申し出しやす い工夫を行っている。", "苦情内容については、受付と解決を図った記録を適切に保管している。", "苦情内容に関する検討内容や対応策については、利用者や家族等に必ずフィードバックしてい る。", "苦情内容及び解決結果等は、苦情を申し出た利用者や家族等に配慮したうえで、公表している。", "苦情相談内容にもとづき、福祉サービスの質の向上に関わる取組が行われている。"]}, {"id": "COM035", "no": "35②", "title": "利用者が相談や意見を述べやすい環境を整備し、利 用者等に周知している。", "checkpoints": ["利用者が相談したり意見を述べたりする際に、複数の方法や相手を自由に選べることをわかりやす く説明した文書を作成している。", "利用者や家族等に、その文章の配布やわかりやすい場所に掲示する等の取組を行っている。", "相談をしやすい、意見を述べやすいスペースの確保等の環境に配慮している。"]}, {"id": "COM036", "no": "36③", "title": "利用者からの相談や意見に対して、組織的かつ迅速 に対応している。", "checkpoints": ["職員は、日々の福祉サービスの提供において、利用者が相談しやすく意見を述べやすいように配 慮し、適切な相談対応と意見の傾聴に努めている。", "意見箱の設置、アンケートの実施等、利用者の意見を積極的に把握する取組を行っている。", "相談や意見を受けた際の記録の方法や報告の手順、対応策の検討等について定めたマニュア ル等を整備している。", "職員は、把握した相談や意見について、検討に時間がかかる場合に状況を速やかに説明すること を含め迅速な対応を行っている。", "意見等にもとづき、福祉サービスの質の向上に関わる取組が行われている。", "対応マニュアル等の定期的な見直しを行っている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM037", "no": "37①", "title": "安心・安全な福祉サービスの提供を目的とするリス クマネジメント体制が構築されている。", "checkpoints": ["マネジメント体制が構築されている。", "リスクマネジメントに関する責任者の明確化（リスクマネジャーの選任・配置）、リスクマネジメントに 関する委員会を設置するなどの体制を整備している。", "事故発生時の対応と安全確保について責任、手順（マニュアル）等を明確にし、職員に周知して いる。", "利用者の安心と安全を脅かす事例の収集が積極的に行われている。", "収集した事例をもとに、職員の参画のもとで発生要因を分析し、改善策・再発防止策を検討・実施 する等の取組が行われている。", "職員に対して、安全確保・事故防止に関する研修を行っている。", "事故防止策等の安全確保策の実施状況や実効性について、定期的に評価・見直しを行ってい る。"]}, {"id": "COM038", "no": "38②", "title": "感染症の予防や発生時における利用者の安全確保の ための体制を整備し、取組を行っている。", "checkpoints": ["感染症対策について、責任と役割を明確にした管理体制が整備されている。", "感染症の予防と発生時等の対応マニュアル等を作成し、職員に周知徹底している。", "担当者等を中心にして、定期的に感染症の予防や安全確保に関する勉強会等を開催している。", "感染症の予防策が適切に講じられている。", "感染症が発生した場合には対応が適切に行われている。", "感染症の予防と発生時等の対応マニュアル等を定期的に見直している。"]}, {"id": "COM039", "no": "39③", "title": "災害時における利用者の安全確保のための取組を組 織的に行っている。", "checkpoints": ["災害時の対応体制が決められている。", "立地条件等から災害の影響を把握し、建物・設備類、福祉サービス提供を継続するために必要な 対策を講じている。", "利用者及び職員の安否確認の方法が決められ、すべての職員に周知されている。", "食料や備品類等の備蓄リストを作成し、管理者を決めて備蓄を整備している。", "防災計画等を整備し、地元の行政をはじめ、消防署、警察、自治会、福祉関係団体等と連携する など、体制をもって訓練を実施している。"]}, {"id": "COM040", "no": "40①", "title": "提供する福祉サービスについて標準的な実施方法が 文書化され福祉サービスが提供されている。", "checkpoints": ["標準的な実施方法が適切に文書化されている。", "標準的な実施方法には、利用者の尊重、プライバシーの保護や権利擁護に関わる姿勢が明示さ れている。", "標準的な実施方法について、研修や個別の指導等によって職員に周知徹底するための方策を講 じている。", "標準的な実施方法にもとづいて実施されているかどうかを確認する仕組みがある。"]}, {"id": "COM041", "no": "41②", "title": "標準的な実施方法について見直しをする仕組みが確 立している。", "checkpoints": ["福祉サービスの標準的な実施方法の検証・見直しに関する時期やその方法が組織で定められて いる。", "福祉サービスの標準的な実施方法の検証・見直しが定期的に実施されている。", "検証・見直しにあたり、個別支援計画の内容が必要に応じて反映されている。", "検証・見直しにあたり、職員や利用者等からの意見や提案が反映されるような仕組みになってい る。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM042", "no": "42①", "title": "アセスメントにもとづく個別支援計画を適切に策定 している。", "checkpoints": ["セスメントにもとづく個別支援計画を適切に策定 している。", "個別支援計画策定の責任者を設置している。", "アセスメント手法が確立され、適切なアセスメントが実施されている。", "部門を横断したさまざまな職種の関係職員（種別によっては組織以外の関係者も）が参加して、ア セスメント等に関する協議を実施している。", "個別支援計画には、利用者一人ひとりの具体的なニーズが明示されている。", "個別支援計画を策定するための部門を横断したさまざまな職種による関係職員（種別によっては 組織以外の関係者も）の合議、利用者の意向把握と同意を含んだ手順を定めて実施している。", "個別支援計画どおりに福祉サービスが行われていることを確認する仕組みが構築され、機能して いる。", "支援困難ケースへの対応について検討し、積極的かつ適切な福祉サービスの提供が行われてい る。"]}, {"id": "COM043", "no": "43②", "title": "定期的に個別支援計画の評価・見直しを行ってい る。", "checkpoints": ["個別支援計画の見直しについて、見直しを行う時期、検討会議の参加職員、利用者の意向把握 と同意を得るための手順等、組織的な仕組みを定めて実施している。", "見直しによって変更した個別支援計画の内容を、関係職員に周知する手順を定めて実施してい る。", "個別支援計画を緊急に変更する場合の仕組みを整備している。", "個別支援計画の評価・見直しにあたっては、標準的な実施方法に反映すべき事項、福祉サービス を十分に提供できていない内容（ニーズ）等、福祉サービスの質の向上に関わる課題等が明確に されている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM044", "no": "44①", "title": "利用者に関する福祉サービス実施状況の記録が適切 に行われ、職員間で共有化さている。", "checkpoints": ["利用者の身体状況や生活状況等を、組織が定めた統一した様式によって把握し記録している。", "個別支援計画にもとづくサービスが実施されていることを記録により確認することができる。", "記録する職員で記録内容や書き方に差異が生じないように、記録要領の作成や職員への指導等 の工夫をしている。", "組織における情報の流れが明確にされ、情報の分別や必要な情報が的確に届くような仕組みが 整備されている。", "情報共有を目的とした会議の定期的な開催等、部門横断での取組がなされている。", "パソコンのネットワークシステムを利用や記録ファイルの回覧等を実施して、事業所内で情報を共 有する仕組みが整備されている。"]}, {"id": "COM045", "no": "45②", "title": "利用者に関する記録の管理体制が確立している。", "checkpoints": ["個人情報保護規程等により、利用者の記録の保管、保存、廃棄、情報の提供に関する規定を定 めている。", "個人情報の不適正な利用や漏えいに対する対策と対応方法が規定されている。", "記録管理の責任者が設置されている。", "記録の管理について個人情報保護の観点から、職員に対し教育や研修が行われている。", "職員は、個人情報保護規程等を理解し、遵守している。", "個人情報の取扱いについて、利用者や家族に説明している。"]}], "notesMinLen": 10};
+
+let state = loadState();
+state.step2 = state.step2 || {};
+state.step2.items = state.step2.items || {};
+state.nav = state.nav || {};
+state.nav.s2 = Number.isInteger(state.nav.s2) ? state.nav.s2 : 0;
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("入力をリセットします（ブラウザ内の保存データが消えます）。よろしいですか？")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+function ensureItem(id) {
+  if (!state.step2.items[id]) state.step2.items[id] = {score:"", notes:"", checks:[], none:false};
+  const it = state.step2.items[id];
+  if (!Array.isArray(it.checks)) it.checks = [];
+  if (typeof it.none !== 'boolean') it.none = false;
+  return it;
+}
+
+function checkpointOk(item, it) {
+  const cps = item.checkpoints || [];
+  if (cps.length === 0) return true;
+  if (it.none) return true;
+  return (it.checks || []).length > 0;
+}
+
+function isDone(item) {
+  const it = state.step2.items[item.id];
+  if (!it) return false;
+  const scoreOk = !!it.score;
+  const notesOk = !!it.notes && String(it.notes).trim().length >= CONFIG.notesMinLen;
+  const chkOk = checkpointOk(item, it);
+  return scoreOk && notesOk && chkOk;
+}
+
+function countAll() {
+  const total = CONFIG.items.length;
+  let done = 0;
+  for (const item of CONFIG.items) if (isDone(item)) done++;
+  return {total, done, pct: total===0?0:Math.round(done/total*100)};
+}
+
+function updateProgressUI() {
+  const p = countAll();
+  document.getElementById("progressText").textContent = `進捗：${p.pct}%`;
+  document.getElementById("progressDetail").textContent = `（${p.done} / ${p.total}）`;
+  document.getElementById("progressBar").style.width = `${p.pct}%`;
+  document.getElementById("stepPill").textContent = `② 共通基準（${state.nav.s2+1}/${p.total}）`;
+}
+
+function updateValidationUI() {
+  const item = CONFIG.items[state.nav.s2];
+  const it = ensureItem(item.id);
+
+  // checkpoints
+  const cps = item.checkpoints || [];
+  const chkOk = checkpointOk(item, it);
+  const box = document.getElementById('checkpointsBox');
+  const warn = document.getElementById('checkWarn');
+  const chip = document.getElementById('checkCountChip');
+  if (chip) {
+    if (cps.length === 0) chip.textContent = '—';
+    else chip.textContent = it.none ? '該当なし' : `${(it.checks||[]).length} / ${cps.length}`;
+  }
+  if (box) box.classList.toggle('invalid', !chkOk);
+  if (warn) warn.style.display = chkOk ? 'none' : 'block';
+
+  // required overall
+  const scoreOk = !!it.score;
+  const notesOk = !!it.notes && String(it.notes).trim().length >= CONFIG.notesMinLen;
+  const ok = scoreOk && notesOk && chkOk;
+  document.getElementById('nextBtn').disabled = !ok;
+
+  const pageWarn = document.getElementById('pageWarn');
+  if (pageWarn) pageWarn.style.display = ok ? 'none' : 'block';
+
+  updateProgressUI();
+}
+
+function render() {
+  updateProgressUI();
+  const item = CONFIG.items[state.nav.s2];
+  const saved = ensureItem(item.id);
+  const cps = item.checkpoints || [];
+
+  let html = `
+    <div class="card">
+      <div class="meta-line">
+        <span class="meta-badge"><strong>共通評価基準</strong></span>
+        <span class="meta-badge">設問 <strong>${state.nav.s2+1}/${CONFIG.items.length}</strong></span>
+        <span class="meta-badge">No. <strong>${escapeHtml(item.no)}</strong></span>
+      </div>
+      <div class="question-title">${escapeHtml(compactSpaces(item.title))}</div>
+
+      <div class="checkpoints" id="checkpointsBox">
+        <div class="check-head">
+          <div>
+            <div class="check-head-title">評価の着眼点（必須）</div>
+            <div class="check-head-desc">該当するものをチェック（最低1つ）／該当がない場合は「該当なし」を選択</div>
+          </div>
+          <div class="chip" id="checkCountChip">0 / 0</div>
+        </div>
+        <div class="check-body">
+  `;
+
+  if (cps.length === 0) {
+    html += `<div class="hint">着眼点の抽出ができなかった設問です。判断理由に根拠を記載してください。</div>`;
+  } else {
+    cps.forEach((cp, i) => {
+      const checked = (saved.checks || []).includes(i);
+      const checkedClass = checked ? 'checked' : '';
+      const disabled = saved.none ? 'disabled' : '';
+      html += `
+        <label class="check-item ${checkedClass}">
+          <input type="checkbox" ${checked?'checked':''} ${disabled} onchange="toggleCheck('${item.id}', ${i})"/>
+          <span class="check-text">${formatCheckpoint(cp)}</span>
+        </label>
+      `;
+    });
+
+    html += `
+      <label class="check-none ${saved.none?'checked':''}">
+        <input type="checkbox" ${saved.none?'checked':''} onchange="toggleNone('${item.id}', this.checked)"/>
+        <span class="check-text"><strong>該当なし</strong><div class="check-note">資料・記録がなく確認できない／本設問の着眼点が当施設に該当しない等</div></span>
+      </label>
+    `;
+  }
+
+  html += `
+          <div class="warnline" id="checkWarn">評価の着眼点：最低1つチェック、または「該当なし」を選択してください。</div>
+        </div>
+      </div>
+
+      <div class="instruction">自己評価結果 <span class="req">＊</span></div>
+      <div class="eval-options">
+        <div class="eval-btn ${saved.score==='a'?'selected':''}" onclick="setScore('${item.id}','a')">a<br><small>高い水準</small></div>
+        <div class="eval-btn ${saved.score==='b'?'selected':''}" onclick="setScore('${item.id}','b')">b<br><small>標準的</small></div>
+        <div class="eval-btn ${saved.score==='c'?'selected':''}" onclick="setScore('${item.id}','c')">c<br><small>改善が必要</small></div>
+      </div>
+
+      <div class="form-group">
+        <label>判断した理由・特記事項等 <span class="req">＊</span></label>
+        <textarea onchange="setNotes('${item.id}', this.value)" placeholder="具体的な取組、根拠資料、運用状況などを記入してください">${escapeHtml(saved.notes||"")}</textarea>
+        <div class="hint">目安：${CONFIG.notesMinLen}文字以上（未入力だと次へ進めません）</div>
+        <div class="warnline" id="pageWarn">必須項目が未入力です。評価の着眼点・自己評価結果・判断理由を入力してください。</div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('content-area').innerHTML = html;
+
+  document.getElementById('prevBtn').disabled = (state.nav.s2 === 0);
+  document.getElementById('nextBtn').textContent = (state.nav.s2 === CONFIG.items.length-1) ? '完了' : '次へ進む';
+
+  updateValidationUI();
+}
+
+window.toggleCheck = (id, idx) => {
+  const item = CONFIG.items[state.nav.s2];
+  const it = ensureItem(id);
+  if (it.none) return; // none selected
+  const arr = it.checks;
+  const pos = arr.indexOf(idx);
+  if (pos>-1) arr.splice(pos,1); else arr.push(idx);
+  saveState(state);
+  updateValidationUI();
+};
+
+window.toggleNone = (id, checked) => {
+  const it = ensureItem(id);
+  it.none = !!checked;
+  if (it.none) it.checks = [];
+  saveState(state);
+  render();
+};
+
+window.setScore = (id, score) => {
+  const it = ensureItem(id);
+  it.score = score;
+  saveState(state);
+  render();
+};
+
+window.setNotes = (id, notes) => {
+  const it = ensureItem(id);
+  it.notes = notes;
+  saveState(state);
+  updateValidationUI();
+};
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  if (state.nav.s2 > 0) state.nav.s2--;
+  saveState(state);
+  render();
+  window.scrollTo(0,0);
+});
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  const item = CONFIG.items[state.nav.s2];
+  if (!isDone(item)) return;
+  if (state.nav.s2 < CONFIG.items.length-1) {
+    state.nav.s2++;
+    saveState(state);
+    render();
+    window.scrollTo(0,0);
+  } else {
+    saveState(state);
+    alert('② 共通基準の入力が完了しました（ブラウザに保存されています）。');
+  }
+});
+
+render();
+
+</script>
+</body>
+</html>
+</template>
+<template id="tpl3"><!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>自己評価③ 内容評価基準（モック）</title>
+  <style>
+:root {
+  --primary: #ff6a00;
+  --primary-weak: #fff0e6;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #334155;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #ef4444;
+  --ok: #16a34a;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+header {
+  background: var(--card);
+  border-bottom: 2px solid var(--primary);
+  padding: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.container { max-width: 920px; margin: 1.5rem auto; padding: 0 1rem; }
+.topbar {
+  max-width: 920px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+}
+.brand h1 { margin:0; font-size: 1.15rem; }
+.brand .sub { font-size: .82rem; color: var(--muted); margin-top:.15rem; }
+
+.steps {
+  display:flex; justify-content: space-between;
+  margin: 1.2rem 0 1.2rem;
+  position: relative;
+}
+.steps::before {
+  content:"";
+  position:absolute; top:50%; left:0; right:0;
+  height:2px; background: var(--border);
+  transform: translateY(-50%);
+  z-index:1;
+}
+.step {
+  width:40px; height:40px; border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900;
+  z-index:2; position:relative;
+}
+.step.active { border-color: var(--primary); color: var(--primary); background: var(--primary-weak); }
+.step.disabled { opacity:.45; }
+.step a { color: inherit; text-decoration:none; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+.step-label {
+  position:absolute; top:45px; font-size: .75rem;
+  white-space: nowrap; color: var(--muted);
+}
+
+.progress-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .9rem 1rem;
+  display:flex; flex-direction:column; gap: .6rem;
+  margin-bottom: 1rem;
+}
+.progress-row {
+  display:flex; justify-content: space-between; align-items:center; gap:.75rem;
+  font-size: .9rem;
+}
+.pill {
+  display:inline-flex; align-items:center;
+  padding: .25rem .6rem; border-radius: 999px;
+  background: var(--primary-weak); color: var(--primary);
+  font-weight: 900; font-size: .8rem; white-space: nowrap;
+}
+.bar {
+  width:100%; height:10px; background: var(--border);
+  border-radius:999px; overflow:hidden;
+}
+.bar > div { height:100%; width:0%; background: var(--primary); transition: width .25s ease; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.6rem;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  margin-bottom: 1rem;
+}
+.question-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  margin-bottom: .35rem;
+  color: var(--primary);
+}
+.meta-line {
+  display:flex; flex-wrap: wrap; gap:.5rem; align-items:center;
+  font-size:.8rem; color: var(--muted); margin-bottom:.6rem;
+}
+.meta-badge {
+  display:inline-flex; align-items:center;
+  padding:.2rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+}
+.meta-badge strong { color: var(--text); }
+
+.section-head {
+  display:flex; align-items:flex-end; justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.section-head h3 { margin:0; font-size: 1rem; }
+.req { color: var(--danger); font-weight: 900; margin-left: .25rem; }
+.small { font-size: .85rem; color: var(--muted); }
+
+.check-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  margin: .6rem 0 1rem;
+  overflow: hidden;
+}
+.check-top {
+  display:flex; justify-content: space-between; align-items:center; gap: .75rem;
+  padding: .75rem 1rem;
+  background: var(--primary-weak);
+  border-bottom: 1px solid var(--border);
+}
+.check-top .left {
+  font-weight: 900;
+}
+.check-top .count {
+  font-weight: 900;
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: .25rem .6rem;
+  border-radius: 999px;
+}
+.check-grid {
+  padding: .9rem 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .6rem;
+}
+@media (min-width: 840px) {
+  .check-grid { grid-template-columns: 1fr 1fr; }
+}
+.check-item {
+  display:flex; align-items:flex-start; gap:.75rem;
+  padding:.85rem .85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background:#fff;
+  position: relative;
+}
+.check-item:hover { background: #fff7f0; }
+.check-item.selected {
+  border-color: rgba(255,106,0,.55);
+  box-shadow: 0 0 0 3px rgba(255,106,0,.12);
+}
+.check-item input { width: 20px; height: 20px; margin-top: 2px; }
+.cp-tag {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width: 32px;
+  height: 28px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-weight: 900;
+  color: var(--primary);
+}
+.cp-text {
+  flex: 1;
+  font-size: .98rem;
+}
+
+.check-none {
+  margin: 0 1rem 1rem;
+  display:flex; gap:.6rem; align-items:center;
+  padding:.85rem;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  background:#fff;
+}
+.check-none input { width: 20px; height: 20px; }
+
+.eval-options { display:flex; gap:.75rem; flex-wrap: wrap; margin-top:.5rem; }
+.eval-btn {
+  flex:1; min-width: 180px;
+  padding: .95rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background:#fff;
+  cursor:pointer;
+  font-weight: 900;
+  text-align:center;
+  user-select:none;
+  transition: all .2s;
+}
+.eval-btn:hover { border-color: var(--primary); }
+.eval-btn.selected { background: var(--primary); color:#fff; border-color: var(--primary); }
+
+.form-group { margin-top: 1rem; }
+textarea {
+  width:100%;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 1rem;
+  outline:none;
+  min-height: 150px;
+}
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255,106,0,.15);
+}
+label { display:block; font-weight:900; margin-bottom:.35rem; }
+
+.nav-buttons {
+  display:flex; justify-content: space-between; gap:.75rem;
+  margin: 1.2rem 0 2rem;
+}
+.btn {
+  padding:.85rem 1.6rem;
+  border-radius: 999px;
+  font-weight: 900;
+  cursor:pointer;
+  border:none;
+  font-size: 1rem;
+  user-select:none;
+  transition: opacity .2s, transform .05s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-prev { background: var(--border); color: var(--text); }
+.btn-next { background: var(--primary); color:#fff; }
+.btn-ghost { background:#fff; border:1px solid var(--border); color: var(--text); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+
+.hint { font-size:.85rem; color: var(--muted); margin-top: .6rem; }
+.warn {
+  font-size:.9rem; color: var(--danger); font-weight: 900;
+  margin-top: .7rem; display:none;
+  padding: .7rem .9rem;
+  border: 1px solid rgba(239,68,68,.35);
+  background: rgba(239,68,68,.06);
+  border-radius: 12px;
+}
+
+.small-actions { display:flex; gap:.5rem; flex-wrap: wrap; align-items:center; }
+.small-actions .btn { padding: .55rem 1rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <h1>自己評価③ 内容評価基準（モック）</h1>
+      <div class="sub">PDF③「内容評価基準」。1設問ずつ入力（必須：着眼点チェック＋評価結果＋判断理由）</div>
+    </div>
+    <div class="small-actions">
+      <a class="btn btn-ghost" href="01_自己評価_①基本情報.html" style="text-decoration:none; display:inline-flex; align-items:center;">①へ</a>
+      <a class="btn btn-ghost" href="02_自己評価_②共通基準_v3.html" style="text-decoration:none; display:inline-flex; align-items:center;">②へ</a>
+      <button id="resetBtn" class="btn btn-next">リセット</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="steps">
+    <div class="step" id="st-1"><a href="01_自己評価_①基本情報.html">1</a><span class="step-label">①基本情報</span></div>
+    <div class="step" id="st-2"><a href="02_自己評価_②共通基準_v3.html">2</a><span class="step-label">②共通基準</span></div>
+    <div class="step active" id="st-3"><a href="03_自己評価_③内容基準.html">3</a><span class="step-label">③内容基準</span></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-row">
+      <div><strong id="progressText">進捗：0%</strong> <span style="color:var(--muted);" id="progressDetail">（0 / 0）</span></div>
+      <div class="pill" id="stepPill">③ 内容基準</div>
+    </div>
+    <div class="bar"><div id="progressBar"></div></div>
+  </div>
+
+  <div id="content-area"></div>
+
+  <div class="nav-buttons">
+    <button id="prevBtn" class="btn btn-prev">戻る</button>
+    <button id="nextBtn" class="btn btn-next">次へ進む</button>
+  </div>
+
+  <div class="hint">
+    ※モックのため、データ共有（JSON出力/取込）は省略しています。入力データはこのPCのブラウザ内に自動保存されます。<br/>
+    ※必須：①評価の着眼点（最低1つチェック または「該当なし」） ②自己評価結果 ③判断理由（10文字以上）
+  </div>
+</div>
+
+<script>
+
+const STORAGE_KEY = "daisansha_eval_mock_split_v1";
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveState(state) {
+  state.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
+const CONFIG = {"items": [{"id": "CON001", "no": "A①-①", "title": "利用者の自己決定を尊重した個別支援と取組を行っている。", "checkpoints": ["利用者の自己決定を尊重するエンパワメントの理念に基づく個別支援を行っている。", "利用者の主体的な活動については、利用者の意向を尊重しながら、その発展を促すように支援を行っている。", "趣味活動、衣服、理美容や嗜好品等については、利用者の意思と希望や個性を尊重し、必要な支援を行っている。", "生活に関わるルール等については、利用者と話し合う機会（利用者同士が話し合う機会）を設けて決定している。", "利用者一人ひとりへの合理的配慮が、個別支援や取組を通じて具体化されている。", "利用者の権利について職員が検討し、理解・共有する機会が設けられている。"]}, {"id": "CON002", "no": "A②-①", "title": "利用者の権利擁護に関する取組が徹底されている。", "checkpoints": ["利用者の権利擁護について、規程・マニュアル等が整備され、職員の理解が図られている。", "利用者の権利擁護のための具体的な取組を利用者や家族に周知している。", "権利侵害の防止と早期発見するための具体的な取組を行っている。", "原則禁止される身体拘束を緊急やむを得ない場合に一時的に実施する際の具体的な手続と実施方法等を明確に定め、職員に徹底している。", "所管行政への虐待の届出・報告についての手順等を明確にしている。", "権利擁護のための取組について職員が具体的に検討する機会を定期的に設けている。", "権利侵害が発生した場合に再発防止策等を検討し、理解のもとで実践する仕組みが明確化されている。"]}, {"id": "CON003", "no": "A③-①", "title": "利用者の自律・自立生活のための支援を行っている。", "checkpoints": ["利用者の心身の状況、生活習慣や望む生活等を理解し、一人ひとりの自律・自立に配慮した個別支援を行っている。", "利用者が自力で行う生活上の行為は見守りの姿勢を基本とし、必要な時には迅速に支援している。", "自律・自立生活のための動機づけを行っている。", "生活の自己管理ができるように支援している。", "行政手続、生活関連サービス等の利用を支援している。"]}, {"id": "CON004", "no": "A④-②", "title": "利用者の心身の状況に応じたコミュニケーション手段の確保と必要な支援を行っている。", "checkpoints": ["利用者の心身の状況に応じて、さまざまな機会や方法によりコミュニケーションが図られている。", "コミュニケーションが十分ではない利用者への個別的な配慮が行われている。", "意思表示や伝達が困難な利用者の意思や希望をできるだけ適切に理解するための取組を行っている。", "利用者のコミュニケーション能力を高めるための支援を行っている。", "必要に応じて、コミュニケーション機器の活用や代弁者の協力を得るなどの支援や工夫を行っている。"]}, {"id": "CON005", "no": "A⑤-③", "title": "利用者の意思を尊重する支援としての相談等を適切に行っている。", "checkpoints": ["利用者が職員に話したいことを話せる機会を個別に設けている。", "利用者の選択・決定と理解のための情報提供や説明を行っている。", "利用者の意思決定の支援を適切に行っている。", "相談内容について、サービス管理責任者等と関係職員による検討と理解・共有を行っている。", "相談内容をもとに、個別支援計画への反映と支援全体の調整等を行っている。"]}, {"id": "CON006", "no": "A⑥-④", "title": "個別支援計画に基づく日中活動と利用支援等を行っている。", "checkpoints": ["個別支援計画にもとづき利用者の希望やニーズにより選択できる日中活動（支援・メニュー等）の多様化をはかっている。", "利用者の状況に応じて活動やプログラム等へ参加するための支援を行っている。", "利用者の意向に基づく余暇やレクリエーションが適切に提供されている。", "文化的な生活、レクリエーション、余暇及びスポーツに関する情報提供を行っている。", "地域のさまざまな日中活動の情報提供と必要に応じた利用支援を行っている。", "個別支援計画の見直し等とあわせて日中活動と支援内容等の検討・見直しを行っている。"]}, {"id": "CON007", "no": "A⑦-⑤", "title": "利用者の障害の状況に応じた適切な支援を行っている。", "checkpoints": ["職員は障害に関する専門知識の習得と支援の向上をはかっている。", "利用者の障害による行動や生活の状況などを把握し、職員間で支援方法等の検討と理解・共有を行っている。", "利用者の不適応行動などの行動障害に個別的かつ適切な対応を行っている。", "行動障害など個別的な配慮が必要な利用者の支援記録等にもとづき、支援方法の検討・見直しや環境整備等を行っている。", "利用者の障害の状況に応じて利用者間の関係の調整等を必要に応じて行っている。"]}, {"id": "CON008", "no": "A⑧-①", "title": "個別支援計画に基づく日常的な生活支援を行っている。", "checkpoints": ["食事は利用者の嗜好を考慮した献立を基本として美味しく、楽しく食べられるように工夫されている。", "利用者の心身の状況に応じて食事の提供と支援等を行っている。", "利用者の心身の状況に応じて入浴支援や清拭等を行っている。", "利用者の心身の状況に応じて排せつ支援を行っている。", "利用者の心身の状況に応じて移動・移乗支援を行っている。"]}, {"id": "CON009", "no": "A⑨-①", "title": "利用者の快適性と安心・安全に配慮した生活環境が確保されている。", "checkpoints": ["利用者の居室や日中活動の場等は、安心・安全に配慮されている。", "居室、食堂、浴室、トイレ等は、清潔、適温と明るい雰囲気を保っている。", "利用者が思い思いに過ごせるよう、また安眠（休息）できるよう生活環境の工夫を行っている。", "他の利用者に影響を及ぼすような場合、一時的に他の部屋を使用するなどの対応と支援を行っている。", "生活環境について、利用者の意向等を把握する取組と改善の工夫を行っている。"]}, {"id": "CON010", "no": "A⑩-①", "title": "利用者の心身の状況に応じた機能訓練・生活訓練を行っている。", "checkpoints": ["生活動作や行動のなかで、意図的な機能訓練・生活訓練や支援を行っている。", "利用者が主体的に機能訓練・生活訓練を行えるよう工夫している。", "利用者の障害の状況に応じて専門職の助言・指導のともに機能訓練・生活訓練を行っている。", "利用者一人ひとりの計画を定め、関係職種が連携して機能訓練・生活訓練を行っている。", "定期的にモニタリングを行い、機能訓練・生活訓練計画や支援の検討・見直しを行っている。"]}, {"id": "CON011", "no": "A⑪-①", "title": "利用者の健康状態の把握と体調変化時の迅速な対応等を適切に行っている。", "checkpoints": ["入浴、排せつなどの支援のさまざまな場面を通じて、利用者の健康状態の把握に努めている。", "医師又は看護師等による健康相談や健康面での説明の機会を定期的に設けている。", "利用者の障害の状況にあわせた健康の維持・増進のための工夫を行っている。", "利用者の体調変化等における迅速な対応のための手順、医師・医療機関との連携・対応を適切に行っている。", "障害者・児の健康管理等について、職員研修や職員の個別指導等を定期的に行っている。"]}, {"id": "CON012", "no": "A⑫-②", "title": "医療的な支援が適切な手順と安全管理体制のもとに提供されている。", "checkpoints": ["医療的な支援の実施についての考え方（方針）と管理者の責任が明確であり、実施手順や個別の計画が策定されている。", "服薬等の管理（内服薬・外用薬等の扱い）を適切かつ確実に行っている。", "慢性疾患やアレルギー疾患等のある利用者については、医師の指示に基づく適切な支援や対応を行っている。", "介護職員等が実施する医療的ケアは、医師の指示に基づく適切かつ安全な方法により行っている。", "医師や看護師の指導・助言のもと安全管理体制が構築されている。", "医療的な支援に関する職員研修や職員の個別指導等を定期的に行っている。"]}, {"id": "CON013", "no": "A⑬-①", "title": "利用者の希望と意向を尊重した社会参加や学習のための支援を行っている。", "checkpoints": ["利用者の希望と意向を把握し、社会参加に資する情報や学習・体験の機会を提供する等、社会参加への支援を行っている。", "利用者の外出・外泊や友人との交流等について、利用者を尊重して柔軟な対応や支援を行っている。", "利用者や家族等の希望と意向を尊重して学習支援を行っている。", "利用者の社会参加や学習の意欲を高めるための支援と工夫を行っている。"]}, {"id": "CON014", "no": "A⑭-①", "title": "利用者の希望と意向を尊重した地域生活への移行や地域生活のための支援を行っている。", "checkpoints": ["利用者の希望と意向を把握し、地域生活に必要な社会資源に関する情報や学習・体験の機会を提供している。", "利用者の社会生活力と地域生活への移行や地域生活の意欲を高める支援や工夫を行っている。", "地域生活への移行や地域生活について、利用者の意思や希望が尊重されている。", "地域生活への移行や地域生活に関する課題等を把握し、具体的な生活環境への配慮や支援を行っている。", "地域生活への移行や地域生活のための支援について、地域の関係機関等と連携・協力している。"]}, {"id": "CON015", "no": "A⑮-①", "title": "利用者の家族等との連携・交流と家族支援を行っている。", "checkpoints": ["家族等との連携・交流にあたっては、利用者の意向を尊重して対応を行っている。", "利用者の生活状況等について、定期的に家族等への報告を行っている。", "利用者の生活や支援について、家族等と意見交換する機会を設けている。", "利用者の生活や支援に関する家族等からの相談に応じ、必要に応じて助言等の家族支援を行っている。", "利用者の体調不良や急変時の家族等への報告・連絡ルールが明確にされ適切に行われている。", "利用者の生活と支援に関する家族等との連携や家族支援についての工夫を行っている。"]}, {"id": "CON016", "no": "A⑯-①", "title": "子どもの障害の状況や発達過程等に応じた発達支援を行っている。", "checkpoints": ["子どもの発達過程や適応行動の状況等を踏まえた発達支援（個別支援）を行っている。", "子どもの発達に応じて必要となる基本的日常動作や自立生活を支援するための活動や取組について、個別活動と集団活動等を組み合わせながら実施している。", "子どもの活動プログラムについてはチームで作成するとともに、子どもの状況に応じた工夫や見直しを行っている。", "子どもと保護者に対し、学校及び保育所や認定こども園、児童発達支援事業所等との情報共有、 連携・調整を図っている。"]}, {"id": "CON017", "no": "A⑰-①", "title": "利用者の働く力や可能性を尊重した就労支援を行っている。", "checkpoints": ["利用者一人ひとりの働く力や可能性を引き出すような取組や工夫を行っている。", "利用者一人ひとりの障害に応じた就労支援を行っている。", "利用者の意向や障害の状況にあわせて、働くために必要なマナー、知識・技術の習得や能力の向上を支援している。", "働く意欲の維持・向上のための支援を行っている。", "仕事や支援の内容について、利用者と定期的な報告と話し合いを行っている。", "地域の企業、関係機関、家族等との連携・協力のもとに就労支援を行っている。"]}, {"id": "CON018", "no": "A⑱-②", "title": "利用者に応じて適切な仕事内容等となるような取組と配慮を行っている。", "checkpoints": ["利用者の意向や障害の状況に応じた仕事時間、内容・工程等となっている。", "利用者が選択できるよう、多様な仕事の内容・工程等を提供するための工夫を行っている。", "仕事の内容・工程等の計画は、利用者と作成するよう努めている。", "賃金（工賃）等を利用者にわかりやすく説明し、同意を得たうえで適切に支払われている。", "賃金（工賃）を引き上げるための取組や工夫を行っている。", "労働安全衛生に関する配慮を適切に行っている。"]}, {"id": "CON019", "no": "A⑲-③", "title": "職場開拓と就職活動の支援、定着支援等の取組や工夫を行っている。", "checkpoints": ["職場や受注先の開拓等により仕事の機会の拡大（職場開拓）に努めている。", "障害者就業・生活支援センターやハローワーク等との連携を定期的かつ適切に行っている。", "利用者の障害の状況や働く力にあわせて、利用者と企業とのマッチングなどの就職支援を適切に行っている。", "就労後の利用者と職場との関係づくりなど、職場定着等の支援を必要に応じて行っている。", "利用者や地域の障害者が離職した場合などの受入や支援を行っている。", "地域の企業等との関係性の構築や障害者が働く場における「合理的配慮」を促進する取組・働きかけを行っている。"]}], "notesMinLen": 10};
+const LABELS = ["ア", "イ", "ウ", "エ", "オ", "カ", "キ", "ク", "ケ", "コ", "サ", "シ", "ス", "セ", "ソ", "タ", "チ", "ツ", "テ", "ト", "ナ", "ニ", "ヌ", "ネ", "ノ", "ハ", "ヒ", "フ", "ヘ", "ホ", "マ", "ミ", "ム", "メ", "モ", "ヤ", "ユ", "ヨ", "ラ", "リ", "ル", "レ", "ロ", "ワ", "ヲ"];
+
+let state = loadState();
+state.step3 = state.step3 || {};
+state.step3.items = state.step3.items || {};
+state.nav = state.nav || {};
+state.nav.s3 = Number.isInteger(state.nav.s3) ? state.nav.s3 : 0;
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("入力をリセットします（ブラウザ内の保存データが消えます）。よろしいですか？")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+function ensureItem(id) {
+  if (!state.step3.items[id]) state.step3.items[id] = {score:"", notes:"", checks:[], none:false};
+  const it = state.step3.items[id];
+  if (!Array.isArray(it.checks)) it.checks = [];
+  if (typeof it.none !== "boolean") it.none = false;
+  return it;
+}
+
+function checkpointOk(it, cpsLen){
+  if (cpsLen === 0) return true;
+  if (it.none) return true;
+  return (it.checks || []).length > 0;
+}
+
+function isDoneByIndex(i) {
+  const item = CONFIG.items[i];
+  const it = state.step3.items[item.id];
+  if (!it) return false;
+  const ckOk = checkpointOk(it, (item.checkpoints||[]).length);
+  return !!(ckOk && it.score && it.notes && String(it.notes).trim().length >= CONFIG.notesMinLen);
+}
+
+function countAll() {
+  const total = CONFIG.items.length;
+  let done = 0;
+  for (let i=0;i<CONFIG.items.length;i++) if (isDoneByIndex(i)) done++;
+  return {total, done, pct: total===0?0:Math.round(done/total*100)};
+}
+
+function render() {
+  const p = countAll();
+  document.getElementById("progressText").textContent = `進捗：${p.pct}%`;
+  document.getElementById("progressDetail").textContent = `（${p.done} / ${p.total}）`;
+  document.getElementById("progressBar").style.width = `${p.pct}%`;
+  document.getElementById("stepPill").textContent = `③ 内容基準（${state.nav.s3+1}/${p.total}）`;
+
+  const item = CONFIG.items[state.nav.s3];
+  const saved = ensureItem(item.id);
+  const cps = item.checkpoints || [];
+  const selectedCount = saved.none ? 0 : (saved.checks || []).length;
+
+  let html = `
+    <div class="card">
+      <div class="meta-line">
+        <span class="meta-badge"><strong>内容評価基準</strong></span>
+        <span class="meta-badge">設問 <strong>${state.nav.s3+1}/${CONFIG.items.length}</strong></span>
+        <span class="meta-badge">No. <strong>${escapeHtml(item.no)}</strong></span>
+      </div>
+      <div class="question-title">${escapeHtml(item.title)}</div>
+
+      <div class="section-head">
+        <h3>評価の着眼点（チェック）<span class="req">＊</span></h3>
+        <div class="small">最低1つチェック または「該当なし」</div>
+      </div>
+
+      <div class="check-wrap">
+        <div class="check-top">
+          <div class="left">着眼点を確認してチェックしてください</div>
+          <div class="count" id="cpCount">選択：${saved.none ? "該当なし" : `${selectedCount} / ${cps.length}`}</div>
+        </div>
+        <div class="check-grid">
+  `;
+
+  if (cps.length === 0) {
+    html += `<div class="small" style="grid-column:1/-1;">着眼点の抽出ができなかった設問です（モックの制限）。判断理由に根拠を記載してください。</div>`;
+  } else {
+    cps.forEach((cp, i) => {
+      const checked = (saved.checks || []).includes(i);
+      const disabled = saved.none ? "disabled" : "";
+      const klass = checked ? "check-item selected" : "check-item";
+      const tag = LABELS[i] || (i+1);
+      html += `
+        <label class="${klass}">
+          <input type="checkbox" ${disabled} ${checked ? "checked" : ""} onchange="toggleCheck('${item.id}', ${i})"/>
+          <span class="cp-tag">${escapeHtml(tag)}</span>
+          <span class="cp-text">${escapeHtml(cp)}</span>
+        </label>
+      `;
+    });
+
+    const noneChecked = saved.none ? "checked" : "";
+    html += `
+      </div>
+      <label class="check-none">
+        <input type="checkbox" ${noneChecked} onchange="toggleNone('${item.id}', this.checked)"/>
+        <div>
+          <div style="font-weight:900;">該当なし（チェックする項目がない）</div>
+          <div class="hint">※「該当なし」を選ぶと、上のチェックは解除・無効になります。</div>
+        </div>
+      </label>
+    `;
+  }
+
+  if (cps.length === 0) {
+    html += `</div></div>`; // close check-grid and check-wrap (already opened)
+  }
+
+  html += `
+      <div class="section-head" style="margin-top: 1.2rem;">
+        <h3>自己評価結果<span class="req">＊</span></h3>
+        <div class="small">a / b / c を選択</div>
+      </div>
+
+      <div class="eval-options">
+        <div class="eval-btn ${saved.score==='a'?'selected':''}" onclick="setScore('${item.id}','a')">a<br><small>高い水準</small></div>
+        <div class="eval-btn ${saved.score==='b'?'selected':''}" onclick="setScore('${item.id}','b')">b<br><small>標準的</small></div>
+        <div class="eval-btn ${saved.score==='c'?'selected':''}" onclick="setScore('${item.id}','c')">c<br><small>改善が必要</small></div>
+      </div>
+
+      <div class="form-group">
+        <label>判断した理由・特記事項等 <span class="req">＊</span></label>
+        <textarea onchange="setNotes('${item.id}', this.value)" placeholder="具体的な取組、根拠資料、運用状況などを記入してください">${escapeHtml(saved.notes||"")}</textarea>
+        <div class="hint">目安：${CONFIG.notesMinLen}文字以上</div>
+        <div class="warn" id="pageWarn">必須項目が未入力です。①着眼点チェック（または該当なし）②自己評価結果 ③判断理由（10文字以上）を入力してください。</div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("content-area").innerHTML = html;
+
+  document.getElementById("prevBtn").disabled = (state.nav.s3 === 0);
+  document.getElementById("nextBtn").textContent = (state.nav.s3 === CONFIG.items.length-1) ? "完了" : "次へ進む";
+  validate();
+}
+
+function validate() {
+  const item = CONFIG.items[state.nav.s3];
+  const it = ensureItem(item.id);
+  const ckOk = checkpointOk(it, (item.checkpoints||[]).length);
+  const ok = !!(ckOk && it.score && it.notes && String(it.notes).trim().length >= CONFIG.notesMinLen);
+  document.getElementById("nextBtn").disabled = !ok;
+  const warn = document.getElementById("pageWarn");
+  if (warn) warn.style.display = ok ? "none" : "block";
+}
+
+window.setScore = (id, score) => {
+  const it = ensureItem(id);
+  it.score = score;
+  saveState(state);
+  render();
+};
+
+window.setNotes = (id, notes) => {
+  const it = ensureItem(id);
+  it.notes = notes;
+  saveState(state);
+  validate();
+  const p = countAll();
+  document.getElementById("progressText").textContent = `進捗：${p.pct}%`;
+  document.getElementById("progressDetail").textContent = `（${p.done} / ${p.total}）`;
+  document.getElementById("progressBar").style.width = `${p.pct}%`;
+};
+
+window.toggleCheck = (id, idx) => {
+  const it = ensureItem(id);
+  if (it.none) return;
+  const arr = it.checks;
+  const pos = arr.indexOf(idx);
+  if (pos>-1) arr.splice(pos,1); else arr.push(idx);
+  saveState(state);
+  // update count quickly
+  const item = CONFIG.items[state.nav.s3];
+  const cpsLen = (item.checkpoints||[]).length;
+  const el = document.getElementById("cpCount");
+  if (el) el.textContent = `選択：${arr.length} / ${cpsLen}`;
+  validate();
+  // toggle selected style without full re-render
+  const labels = document.querySelectorAll(".check-grid .check-item");
+  if (labels && labels[idx]) {
+    labels[idx].classList.toggle("selected", arr.includes(idx));
+  }
+};
+
+window.toggleNone = (id, checked) => {
+  const it = ensureItem(id);
+  it.none = checked;
+  if (checked) it.checks = [];
+  saveState(state);
+  render();
+};
+
+document.getElementById("prevBtn").addEventListener("click", () => {
+  if (state.nav.s3 > 0) state.nav.s3--;
+  saveState(state);
+  render();
+  window.scrollTo(0,0);
+});
+
+document.getElementById("nextBtn").addEventListener("click", () => {
+  if (!isDoneByIndex(state.nav.s3)) return;
+  if (state.nav.s3 < CONFIG.items.length-1) {
+    state.nav.s3++;
+    saveState(state);
+    render();
+    window.scrollTo(0,0);
+  } else {
+    saveState(state);
+    alert("③ 内容基準の入力が完了しました（ブラウザに保存されています）。");
+  }
+});
+
+render();
+
+</script>
+</body>
+</html>
+</template>
+
+<script>
+const STORAGE_KEY = "daisansha_eval_mock_split_v1";
+const NOTES_MIN = 10;
+const CFG1 = {"pages": [{"id": "S1P1", "title": "① 施設・事業所情報", "intro": "PDF①の「基本情報」欄に沿って入力してください。", "fields": [{"key": "facility_name", "label": "名称", "type": "text", "required": true, "placeholder": "例：〇〇ホーム", "allowUnknown": false}, {"key": "facility_type", "label": "種別", "type": "text", "required": true, "placeholder": "例：共同生活援助", "allowUnknown": false}, {"key": "representative_name", "label": "代表者氏名", "type": "text", "required": true, "placeholder": "例：山田 太郎", "allowUnknown": false}, {"key": "capacity", "label": "定員（利用人数）", "type": "number", "required": true, "placeholder": "例：10", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "address", "label": "所在地", "type": "text", "required": true, "placeholder": "例：埼玉県〇〇市…", "allowUnknown": false}, {"key": "tel", "label": "TEL", "type": "text", "required": true, "placeholder": "例：0493-00-0000", "allowUnknown": false}, {"key": "website", "label": "ホームページ", "type": "text", "required": false, "placeholder": "例：https://...", "allowUnknown": true, "unknownLabel": "なし/不明"}]}, {"id": "S1P2", "title": "【施設・事業所の概要】", "intro": "概要欄の情報を入力してください（不明な項目は「不明」を選択可能）。", "fields": [{"key": "open_date", "label": "開設年月日", "type": "date", "required": true, "placeholder": "", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "corporation_name", "label": "経営法人・設置主体（法人名等）", "type": "text", "required": true, "placeholder": "例：株式会社〇〇 / 社会福祉法人〇〇", "allowUnknown": false}, {"key": "staff_fulltime", "label": "職員数（常勤職員）", "type": "number", "required": true, "placeholder": "例：5", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "staff_parttime", "label": "職員数（非常勤職員）", "type": "number", "required": true, "placeholder": "例：3", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "specialist_role", "label": "専門職員（専門職の名称）", "type": "text", "required": false, "placeholder": "例：看護師、栄養士、OT 等", "allowUnknown": true, "unknownLabel": "なし/不明"}, {"key": "specialist_count", "label": "専門職員（人数）", "type": "number", "required": false, "placeholder": "例：1", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "room_count", "label": "施設・設備の概要（居室数）", "type": "number", "required": false, "placeholder": "例：10", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "equipment_overview", "label": "施設・設備の概要（設備等）", "type": "textarea", "required": false, "placeholder": "例：エレベーター、スプリンクラー、バリアフリー対応 など", "allowUnknown": true, "unknownLabel": "不明"}]}, {"id": "S1P3", "title": "② 理念・基本方針", "intro": "理念・基本方針を記入してください。", "fields": [{"key": "philosophy", "label": "理念・基本方針", "type": "textarea", "required": true, "placeholder": "理念・基本方針を記入", "allowUnknown": false}]}, {"id": "S1P4", "title": "③ 施設・事業所の特徴的な取組", "intro": "施設・事業所の特徴的な取組を記入してください。", "fields": [{"key": "unique_initiatives", "label": "特徴的な取組", "type": "textarea", "required": true, "placeholder": "例：地域連携、家族支援、職員研修、支援の工夫など", "allowUnknown": false}]}, {"id": "S1P5", "title": "④ 第三者評価の受審状況", "intro": "評価実施期間・受審回数などを入力してください（不明は「不明」で可）。", "fields": [{"key": "eval_contract_date", "label": "評価実施期間（契約日）", "type": "date", "required": true, "placeholder": "", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "eval_result_date", "label": "評価実施期間（評価結果確定日）", "type": "date", "required": true, "placeholder": "", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "times_received", "label": "受審回数", "type": "number", "required": true, "placeholder": "例：2", "allowUnknown": true, "unknownLabel": "不明"}, {"key": "previous_received_year", "label": "前回の受審時期（年度）", "type": "text", "required": true, "placeholder": "例：平成○年度 / 令和○年度", "allowUnknown": true, "unknownLabel": "不明"}]}, {"id": "S1P6", "title": "【自己評価の実施】", "intro": "自己評価の担当者・実施体制等を入力してください。", "fields": [{"key": "selfeval_person_in_charge", "label": "①担当者", "type": "text", "required": true, "placeholder": "例：施設長、サービス管理責任者 など", "allowUnknown": false}, {"key": "selfeval_structure", "label": "②自己評価の実施体制等", "type": "textarea", "required": true, "placeholder": "例：施設長、サービス管理責任者、グループ主任（2名）による合議。月1回（計4回程度）打ち合わせ。", "allowUnknown": false}, {"key": "selfeval_issues", "label": "③課題等（任意）", "type": "textarea", "required": false, "placeholder": "全体に関する課題や疑問点があれば記入", "allowUnknown": true, "unknownLabel": "なし"}]}]};
+const CFG2 = {"items": [{"id": "COM001", "no": "1①", "title": "理念、基本方針が明文化され周知が図られている。", "checkpoints": ["理念、基本方針が法人、福祉施設・事業所内の文書や広報媒体（パンフレット、ホームページ等） に記載されている。", "理念は、法人、福祉施設・事業所が実施する福祉サービスの内容や特性を踏まえた法人、福祉 施設・事業所の使命や目指す方向、考え方を読み取ることができる。", "基本方針は、法人の理念との整合性が確保されているとともに、職員の行動規範となるよう具体的 な内容となっている。", "理念や基本方針は、会議や研修会での説明、会議での協議等をもって、職員への周知が図られ ている。", "理念や基本方針は、わかりやすく説明した資料を作成するなどの工夫がなされ、利用者や家族へ の周知が図られている。", "理念や基本方針の周知状況を確認し、継続的な取組を行っている。 Ⅰ-２ 経営状況の把握 Ⅰ-２-(１) 経営環境の変化等に適切に対応している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM002", "no": "2①", "title": "事業経営をとりまく環境と経営状況が的確に把握・ 分析されている。", "checkpoints": ["社会福祉事業全体の動向について、具体的に把握し分析している。", "地域の各種福祉計画の策定動向と内容を把握し分析している。", "利用者数・利用者像等、福祉サービスのニーズ、潜在的利用者に関するデータを収集するなど、 法人（福祉施設・事業所）が位置する地域での特徴・変化等の経営環境や課題を把握し分析して いる。", "定期的に福祉サービスのコスト分析や福祉サービス利用者の推移、利用率等の分析を行ってい る。"]}, {"id": "COM003", "no": "3②", "title": "経営課題を明確にし、具体的な取り組みを進めてい る。", "checkpoints": ["経営環境や実施する福祉サービスの内容、組織体制や設備の整備、職員体制、人材育成、財務 状況等の現状分析にもとづき、具体的な課題や問題点を明らかにしている。", "経営状況や改善すべき課題について、役員（理事・監事等）間での共有がなされている。", "経営状況や改善すべき課題について、職員に周知している。", "経営課題の解決・改善に向けて具体的な取組が進められている。 Ⅰ-３ 事業計画の策定 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM004", "no": "4①", "title": "中・長期的なビジョンを明確にした計画が策定され ている。", "checkpoints": ["中・長期計画において、理念や基本方針の実現に向けた目標（ビジョン）を明確にしている。", "中・長期計画は、経営課題や問題点の解決・改善に向けた具体的な内容になっている。", "中・長期計画は、数値目標や具体的な成果等を設定することなどにより、実施状況の評価を行え る内容となっている。", "中・長期計画は必要に応じて見直しを行っている。"]}, {"id": "COM005", "no": "5②", "title": "中・長期計画を踏まえた単年度の計画が策定されて いる。", "checkpoints": ["単年度の計画には、中・長期計画の内容を反映した単年度における事業内容が具体的に示され ている。", "単年度の事業計画は、実行可能な具体的な内容となっている。", "単年度の事業計画は、単なる「行事計画」になっていない。", "単年度の事業計画は、数値目標や具体的な成果等を設定することなどにより、実施状況の評価を 行える内容となっている。 【共通評価基準】 障害者・児版福祉サービス自己評価シート②"]}, {"id": "COM006", "no": "6①", "title": "事業計画の策定と実施状況の把握や評価・見直しが 組織的に行われ、職員が理解している。", "checkpoints": ["事業計画が、職員等の参画や意見の集約・反映のもとで策定されている。", "計画期間中において、事業計画の実施状況が、あらかじめ定められた時期、手順にもとづいて把 握されている。", "事業計画が、あらかじめ定められた時期、手順にもとづいて評価されている。", "評価の結果にもとづいて事業計画の見直しを行っている。", "事業計画が、職員に周知（会議や研修会における説明等が）されており、理解を促すための取組 を行っている。"]}, {"id": "COM007", "no": "7②", "title": "事業計画は、利用者等に周知され、理解を促してい る。", "checkpoints": ["事業計画の主な内容が、利用者や家族等に周知（配布、掲示、説明等）されている。", "事業計画の主な内容を利用者会や家族会等で説明している。", "事業計画の主な内容を分かりやすく説明した資料を作成するなどの方法によって、利用者等がより 理解しやすいような工夫を行っている。", "事業計画については、利用者等の参加を促す観点から周知、説明の工夫を行っている。 Ⅰ-４ 福祉サービスの質の向上への組織的・計画的な取組 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM008", "no": "8①", "title": "福祉サービスの質の向上に向けた取組が組織的に行 われ、機能している。", "checkpoints": ["組織的にＰＤＣＡサイクルにもとづく福祉サービスの質の向上に関する取組を実施している。", "福祉サービスの内容について組織的に評価（C：Check）を行う体制が整備されている。", "定められた評価基準にもとづいて、年に１回以上自己評価を行うとともに、第三者評価等を定期的 に受審している。", "評価結果を分析・検討する場が、組織として位置づけられ実行されている。"]}, {"id": "COM009", "no": "9②", "title": "評価結果にもとづき組織として取組むべき課題を明 確にし、計画的な改善策を実施している。", "checkpoints": ["評価結果を分析した結果やそれにもとづく課題が文書化されている。", "職員間で課題の共有化が図られている。", "評価結果から明確になった課題について、職員の参画のもとで改善策や改善計画を策定する仕 組みがある。", "評価結果にもとづく改善の取組を計画的に行っている。", "改善策や改善の実施状況の評価を実施するとともに、必要に応じて改善計画の見直しを行ってい る。 Ⅱ 組織の運営管理 Ⅱ-１ 管理者の責任とリーダーシップ Ⅱ-１-(１) 管理者の責任が明確にされている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM010", "no": "10①", "title": "管理者は、自らの役割と責任を職員に対して表明し 理解を図っている。", "checkpoints": ["管理者は、自らの福祉施設・事業所の経営・管理に関する方針と取組を明確にしている。", "管理者は、自らの役割と責任について、組織内の広報誌等に掲載し表明している。", "管理者は、自らの役割と責任を含む職務分掌等について、文書化するとともに、会議や研修にお いて表明し周知が図られている。", "平常時のみならず、有事（災害、事故等）における管理者の役割と責任について、不在時の権限 委任等を含め明確化されている。"]}, {"id": "COM011", "no": "11②", "title": "遵守すべき法令等を正しく理解するための取組を 行っている。", "checkpoints": ["管理者は、遵守すべき法令等を十分に理解しており、利害関係者（取引事業者、行政関係者等） との適正な関係を保持している。", "管理者は、法令遵守の観点での経営に関する研修や勉強会に参加している。", "管理者は、環境への配慮等も含む幅広い分野について遵守すべき法令等を把握し、取組を行っ ている。", "管理者は、職員に対して遵守すべき法令等を周知し、また遵守するための具体的な取組を行って いる。"]}, {"id": "COM012", "no": "12①", "title": "福祉サービスの質の向上に意欲をもち、その取組に 指導力を発揮している。", "checkpoints": ["管理者は、実施する福祉サービスの質の現状について定期的、継続的に評価・分析を行ってい る。", "管理者は、福祉サービスの質に関する課題を把握し、改善のための具体的な取組を明示して指 導力を発揮している。", "管理者は、福祉サービスの質の向上について組織内に具体的な体制を構築し、自らもその活動に 積極的に参画している。", "管理者は、福祉サービスの質の向上について、職員の意見を反映するための具体的な取組を 行っている。", "管理者は、福祉サービスの質の向上について、職員の教育・研修の充実を図っている。"]}, {"id": "COM013", "no": "13②", "title": "経営の改善や業務の実効性を高める取組に指導力を 発揮している。", "checkpoints": ["管理者は、経営の改善や業務の実効性の向上に向けて、人事、労務、財務等を踏まえ分析を 行っている。", "管理者は、組織の理念や基本方針の実現に向けて、人員配置、職員の働きやすい環境整備等、 具体的に取り組んでいる。", "管理者は、経営の改善や業務の実効性の向上に向けて、組織内に同様の意識を形成するための 取組を行っている。", "管理者は、経営の改善や業務の実効性を高めるために組織内に具体的な体制を構築し、自らも その活動に積極的に参画している。 Ⅱ-２ 福祉人材の確保・育成 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM014", "no": "14①", "title": "必要な福祉人材の確保・定着等に関する具体的な計 画が確立し、取組が実施されている。", "checkpoints": ["必要な福祉人材や人員体制に関する基本的な考え方や、福祉人材の確保と育成に関する方針 が確立している。", "福祉サービスの提供に関わる専門職（有資格の職員）の配置等、必要な福祉人材や人員体制に ついて具体的な計画がある。", "計画にもとづいた人材の確保や育成が実施されている。", "法人（福祉施設・事業所）として、効果的な福祉人材確保（採用活動等）を実施している。"]}, {"id": "COM015", "no": "15②", "title": "総合的な人事管理が行われている。", "checkpoints": ["法人（福祉施設・事業所）の理念・基本方針にもとづき「期待する職員像等」を明確にしている。", "人事基準（採用、配置、異動、昇進・昇格等に関する基準）が明確に定められ、職員等に周知され ている。", "一定の人事基準にもとづき、職員の専門性や職務遂行能力、職務に関する成果や貢献度等を評 価している。", "職員処遇の水準について、処遇改善の必要性等を評価・分析するための取組を行っている。", "把握した職員の意向・意見や評価・分析等にもとづき、改善策を検討・実施している。", "職員が、自ら将来の姿を描くことができるような総合的な仕組みづくりができている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM016", "no": "16①", "title": "職員の就業状況や意向を把握し、働きやすい職場づ くりに取組んでいる。", "checkpoints": ["職員の就業状況や意向の把握等にもとづく労務管理に関する責任体制を明確にしている。", "職員の有給休暇の取得状況や時間外労働のデータを定期的に確認するなど、職員の就業状況 を把握している。", "職員の心身の健康と安全の確保に努め、その内容を職員に周知している。", "定期的に職員との個別面談の機会を設ける、職員の悩み相談窓口を組織内に設置するなど、職 員が相談しやすいような組織内の工夫をしている。", "職員の希望の聴取等をもとに、総合的な福利厚生を実施している。", "ワーク・ライフ・バランスに配慮した取組を行っている。", "改善策については、福祉人材や人員体制に関する具体的な計画に反映し実行している。", "福祉人材の確保、定着の観点から、組織の魅力を高める取組や働きやすい職場づくりに関する取 組を行っている。 Ⅱ-２-(２) 職員の就業状況に配慮がなされている。"]}, {"id": "COM017", "no": "17①", "title": "職員一人ひとりの育成に向けた取組を行っている。", "checkpoints": ["組織として「期待する職員像」を明確にし、職員一人ひとりの目標管理のための仕組みが構築され ている。", "個別面接を行う等組織の目標や方針を徹底し、コミュニケーションのもとで職員一人ひとりの目標 が設定されている。", "職員一人ひとりの目標の設定は、目標項目、目標水準、目標期限が明確にされた適切なものと なっている。", "職員一人ひとりが設定した目標について、中間面接を行うなど、適切に進捗状況の確認が行われ ている。", "職員一人ひとりが設定した目標について、年度当初・年度末（期末）面接を行うなど、目標達成度 の確認を行っている。"]}, {"id": "COM018", "no": "18②", "title": "職員の教育・研修に関する基本方針や計画が策定さ れ、教育・研修が実施されている。", "checkpoints": ["組織が目指す福祉サービスを実施するために、基本方針や計画の中に、「期待する職員像」を明 示している。", "現在実施している福祉サービスの内容や目標を踏まえて、基本方針や計画の中に、組織が職員 に必要とされる専門技術や専門資格を明示している。", "策定された教育・研修計画にもとづき、教育・研修が実施されている。", "定期的に計画の評価と見直しを行っている。", "定期的に研修内容やカリキュラムの評価と見直しを行っている。"]}, {"id": "COM019", "no": "19③", "title": "職員一人ひとりの教育・研修の機会が確保されてい る。", "checkpoints": ["個別の職員の知識、技術水準、専門資格の取得状況等を把握している。", "新任職員をはじめ職員の経験や習熟度に配慮した個別的なＯＪＴが適切に行われている。", "階層別研修、職種別研修、テーマ別研修等の機会を確保し、職員の職務や必要とする知識・技 術水準に応じた教育・研修を実施している。", "外部研修に関する情報提供を適切に行うとともに、参加を勧奨している。", "職員一人ひとりが、教育・研修の場に参加できるよう配慮している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM020", "no": "20①", "title": "実習生等の福祉サービスに関わる専門職の 研修・育成について体制を整備し、 積極的な取組をしている。", "checkpoints": ["実習生等の福祉サービスに関わる専門職の教育・育成に関する基本姿勢を明文化している。", "実習生等の福祉サービスの専門職の教育・育成についてのマニュアルが整備されている。", "専門職種の特性に配慮したプログラムを用意している。", "指導者に対する研修を実施している。", "実習生については、学校側と、実習内容について連携してプログラムを整備するとともに、実習期 間中においても継続的な連携を維持していくための工夫を行っている。 Ⅱ-３ 運営の透明性の確保 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM021", "no": "21①", "title": "運営の透明性を確保するための情報公開が行われて いる。", "checkpoints": ["ホームページ等の活用により、法人、福祉施設・事業所の理念や基本方針、提供する福祉サービ スの内容、事業計画、事業報告、予算、決算情報が適切に公開されている。", "福祉施設・事業所における地域の福祉向上のための取組の実施状況、第三者評価の受審、苦 情・相談の体制や内容について公表している。", "第三者評価の受審結果、苦情・相談の体制や内容にもとづく改善・対応の状況について公表して いる。", "法人（福祉施設・事業所）の理念、基本方針やビジョン等について、社会・地域に対して明示・説 明し、法人（福祉施設・事業所）の存在意義や役割を明確にするように努めている。", "地域へ向けて、理念や基本方針、事業所で行っている活動等を説明した印刷物や広報誌等を配 布している。"]}, {"id": "COM022", "no": "22②", "title": "公正かつ透明性の高い適正な経営・運営のための取 組が行われている。", "checkpoints": ["福祉施設・事業所における事務、経理、取引等に関するルール、職務分掌と権限・責任が明確に され、職員等に周知している。", "福祉施設・事業所における事務、経理、取引等について内部監査を実施するなど、定期的に確認 されている。", "福祉施設・事業所の事業、財務について、外部の専門家による監査支援等を実施している。", "外部の専門家による監査支援等の結果や指摘事項にもとづいて、経営改善を実施している。 Ⅱ-３-(１) 運営の透明性を確保するための取組が 行われている。"]}, {"id": "COM023", "no": "23①", "title": "利用者と地域との交流を広げるための取組を行って いる。", "checkpoints": ["地域との関わり方について基本的な考え方を文書化している。", "活用できる社会資源や地域の情報を収集し、掲示板の利用等で利用者に提供している。", "利用者の個別的状況に配慮しつつ地域の行事や活動に参加する際、必要があれば職員やボラン ティアが支援を行う体制が整っている。", "福祉施設・事業所や利用者への理解を得るために、地域の人々と利用者との交流の機会を定期 的に設けている。", "利用者の買い物や通院等日常的な活動についても、定型的でなく個々の利用者のニーズに応じ て、地域における社会資源を利用するよう推奨している。"]}, {"id": "COM024", "no": "24②", "title": "ボランティア等の受入れに対する基本姿勢を明確に し体制を確立している。", "checkpoints": ["ボランティア受入れに関する基本姿勢を明文化している。", "地域の学校教育等への協力について基本姿勢を明文化している。", "ボランティア受入れについて、登録手続、ボランティアの配置、事前説明等に関する項目が記載 されたマニュアルを整備している。", "ボランティアに対して利用者との交流を図る視点等で必要な研修、支援を行っている。", "学校教育への協力を行っている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM025", "no": "25①", "title": "福祉施設・事業所として必要な社会資源を明確に し、関係機関等との連携が適切に行われている。", "checkpoints": ["当該地域の関係機関・団体について、個々の利用者の状況に対応できる社会資源を明示したリ ストや資料を作成している。", "職員会議で説明するなど、職員間で情報の共有化が図られている。", "関係機関・団体と定期的な連絡会等を行っている。", "地域の関係機関・団体の共通の問題に対して、解決に向けて協働して具体的な取組を行ってい る。", "地域に適当な関係機関・団体がない場合には、利用者のアフターケア等を含め、地域でのネット ワーク化に取り組んでいる。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM026", "no": "26①", "title": "地域の福祉ニーズ等を把握するための取組が行われ ている。", "checkpoints": ["福祉施設・事業所（法人）が実施する事業や運営委員会の開催、関係機関・団体との連携、地域 の各種会合への参加、地域住民との交流活動などを通じて、地域の福祉ニーズや生活課題等の 把握に努めている。"]}, {"id": "COM027", "no": "27②", "title": "地域の福祉ニーズ等にもとづく公益的な事業・活動 が行われている。", "checkpoints": ["把握した福祉ニーズ等にもとづいて、法で定められた社会福祉事業にとどまらない地域貢献に関 わる事業・活動を実施している。", "把握した福祉ニーズ等にもとづいた具体的な事業・活動を、計画等で明示している。", "多様な機関等と連携して、社会福祉分野のみならず、地域コミュニティの活性化やまちづくりなど にも貢献している。", "福祉施設・事業所（法人）が有する福祉サービスの提供に関するノウハウや専門的な情報を、地 域に還元する取組を積極的に行っている。", "地域の防災対策や、被災時における福祉的な支援を必要とする人びと、住民の安全・安心のため の備えや支援の取組を行っている。"]}, {"id": "COM028", "no": "28①", "title": "利用者を尊重した福祉サービス提供について共通の 理解をもつための取組を行っている。", "checkpoints": ["理念や基本方針に、利用者を尊重した福祉サービスの実施について明示し、職員が理解し実践 するための取組を行っている。", "利用者を尊重した福祉サービスの提供に関する「倫理綱領」や規程等を策定し、職員が理解し実 践するための取組を行っている。", "利用者を尊重した福祉サービス提供に関する基本姿勢が、個々の福祉サービスの標準的な実施 方法等に反映されている。", "利用者の尊重や基本的人権への配慮について、組織で勉強会・研修を実施している。", "利用者の尊重や基本的人権への配慮について、定期的に状況の把握・評価等を行い、必要な対 応を図っている。"]}, {"id": "COM029", "no": "29②", "title": "利用者のプライバシー保護に配慮した福祉サービス 提供が行われている。", "checkpoints": ["利用者のプライバシー保護について、社会福祉事業に携わる者としての姿勢・責務等を明記した 規程・マニュアル等が整備され、職員への研修によりその理解が図られている。", "規程・マニュアル等にもとづいて、プライバシーに配慮した福祉サービスが実施されている。", "一人ひとりの利用者にとって、生活の場にふさわしい快適な環境を提供し、利用者のプライバシー を守れるよう設備等の工夫を行っている。", "利用者や家族にプライバシー保護に関する取組を周知している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM030", "no": "30①", "title": "利用希望者に対して福祉サービス選択に必要な情報 を積極的に提供している。", "checkpoints": ["理念や基本方針、実施する福祉サービスの内容や福祉施設・事業所の特性等を紹介した資料 を、公共施設等の多くの人が入手できる場所に置いている。", "組織を紹介する資料は、言葉遣いや写真・図・絵の使用等で誰にでもわかるような内容にしてい る。", "福祉施設・事業所の利用希望者については、個別にていねいな説明を実施している。", "見学、体験入所、一日利用等の希望に対応している。", "利用希望者に対する情報提供について、適宜見直しを実施している。"]}, {"id": "COM031", "no": "31②", "title": "福祉サービスの開始・変更にあたり利用者等にわか りやすく説明している。", "checkpoints": ["サービス開始・変更時の福祉サービスの内容に関する説明と同意にあたっては、利用者の自己決 定を尊重している。", "サービス開始・変更時には、利用者がわかりやすいように工夫した資料を用いて説明している。", "説明にあたっては、利用者や家族等が理解しやすいような工夫や配慮を行っている。", "サービス開始・変更時には、利用者や家族等の同意を得たうえでその内容を書面で残している。", "意思決定が困難な利用者への配慮についてルール化され、適正な説明、運用が図られている。"]}, {"id": "COM032", "no": "32③", "title": "福祉施設・事業所の変更や家庭への移行等に あたり福祉サービスの継続性に配慮した対応を 行っている。", "checkpoints": ["福祉サービスの内容の変更にあたり、従前の内容から著しい変更や不利益が生じないように配慮 されている。", "他の福祉施設・事業所や地域・家庭への移行にあたり、福祉サービスの継続性に配慮した手順と 引継ぎ文書を定めている。", "福祉サービスの利用が終了した後も、組織として利用者や家族等が相談できるように担当者や窓 口を設置している。", "福祉サービスの利用が終了した時に、利用者や家族等に対し、その後の相談方法や担当者につ いて説明を行い、その内容を記載した文書を渡している。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM033", "no": "33①", "title": "利用者満足の向上を目的とする仕組みを整備し、取 組を行っている。", "checkpoints": ["利用者満足に関する調査が定期的に行われている。", "利用者への個別の相談面接や聴取、利用者懇談会が、利用者満足を把握する目的で定期的に 行われている。", "職員等が、利用者満足を把握する目的で、利用者会や家族会等に出席している。", "利用者満足に関する調査の担当者等の設置や、把握した結果を分析・検討するために、利用者 参画のもとで検討会議の設置等が行われている。", "分析・検討の結果にもとづいて具体的な改善を行っている。 Ⅲ-１-(３) 利用者満足の向上に努めている。"]}, {"id": "COM034", "no": "34①", "title": "苦情解決の仕組みが確立しており、周知・機能して いる。", "checkpoints": ["苦情解決の体制（苦情解決責任者の設置、苦情受付担当者の設置、第三者委員の設置）が整 備されている。", "苦情解決の仕組みをわかりやすく説明した掲示物が掲示され、資料を利用者等に配布し説明して いる。", "苦情記入カードの配布やアンケート（匿名）を実施するなど、利用者や家族が苦情を申し出しやす い工夫を行っている。", "苦情内容については、受付と解決を図った記録を適切に保管している。", "苦情内容に関する検討内容や対応策については、利用者や家族等に必ずフィードバックしてい る。", "苦情内容及び解決結果等は、苦情を申し出た利用者や家族等に配慮したうえで、公表している。", "苦情相談内容にもとづき、福祉サービスの質の向上に関わる取組が行われている。"]}, {"id": "COM035", "no": "35②", "title": "利用者が相談や意見を述べやすい環境を整備し、利 用者等に周知している。", "checkpoints": ["利用者が相談したり意見を述べたりする際に、複数の方法や相手を自由に選べることをわかりやす く説明した文書を作成している。", "利用者や家族等に、その文章の配布やわかりやすい場所に掲示する等の取組を行っている。", "相談をしやすい、意見を述べやすいスペースの確保等の環境に配慮している。"]}, {"id": "COM036", "no": "36③", "title": "利用者からの相談や意見に対して、組織的かつ迅速 に対応している。", "checkpoints": ["職員は、日々の福祉サービスの提供において、利用者が相談しやすく意見を述べやすいように配 慮し、適切な相談対応と意見の傾聴に努めている。", "意見箱の設置、アンケートの実施等、利用者の意見を積極的に把握する取組を行っている。", "相談や意見を受けた際の記録の方法や報告の手順、対応策の検討等について定めたマニュア ル等を整備している。", "職員は、把握した相談や意見について、検討に時間がかかる場合に状況を速やかに説明すること を含め迅速な対応を行っている。", "意見等にもとづき、福祉サービスの質の向上に関わる取組が行われている。", "対応マニュアル等の定期的な見直しを行っている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM037", "no": "37①", "title": "安心・安全な福祉サービスの提供を目的とするリス クマネジメント体制が構築されている。", "checkpoints": ["マネジメント体制が構築されている。", "リスクマネジメントに関する責任者の明確化（リスクマネジャーの選任・配置）、リスクマネジメントに 関する委員会を設置するなどの体制を整備している。", "事故発生時の対応と安全確保について責任、手順（マニュアル）等を明確にし、職員に周知して いる。", "利用者の安心と安全を脅かす事例の収集が積極的に行われている。", "収集した事例をもとに、職員の参画のもとで発生要因を分析し、改善策・再発防止策を検討・実施 する等の取組が行われている。", "職員に対して、安全確保・事故防止に関する研修を行っている。", "事故防止策等の安全確保策の実施状況や実効性について、定期的に評価・見直しを行ってい る。"]}, {"id": "COM038", "no": "38②", "title": "感染症の予防や発生時における利用者の安全確保の ための体制を整備し、取組を行っている。", "checkpoints": ["感染症対策について、責任と役割を明確にした管理体制が整備されている。", "感染症の予防と発生時等の対応マニュアル等を作成し、職員に周知徹底している。", "担当者等を中心にして、定期的に感染症の予防や安全確保に関する勉強会等を開催している。", "感染症の予防策が適切に講じられている。", "感染症が発生した場合には対応が適切に行われている。", "感染症の予防と発生時等の対応マニュアル等を定期的に見直している。"]}, {"id": "COM039", "no": "39③", "title": "災害時における利用者の安全確保のための取組を組 織的に行っている。", "checkpoints": ["災害時の対応体制が決められている。", "立地条件等から災害の影響を把握し、建物・設備類、福祉サービス提供を継続するために必要な 対策を講じている。", "利用者及び職員の安否確認の方法が決められ、すべての職員に周知されている。", "食料や備品類等の備蓄リストを作成し、管理者を決めて備蓄を整備している。", "防災計画等を整備し、地元の行政をはじめ、消防署、警察、自治会、福祉関係団体等と連携する など、体制をもって訓練を実施している。"]}, {"id": "COM040", "no": "40①", "title": "提供する福祉サービスについて標準的な実施方法が 文書化され福祉サービスが提供されている。", "checkpoints": ["標準的な実施方法が適切に文書化されている。", "標準的な実施方法には、利用者の尊重、プライバシーの保護や権利擁護に関わる姿勢が明示さ れている。", "標準的な実施方法について、研修や個別の指導等によって職員に周知徹底するための方策を講 じている。", "標準的な実施方法にもとづいて実施されているかどうかを確認する仕組みがある。"]}, {"id": "COM041", "no": "41②", "title": "標準的な実施方法について見直しをする仕組みが確 立している。", "checkpoints": ["福祉サービスの標準的な実施方法の検証・見直しに関する時期やその方法が組織で定められて いる。", "福祉サービスの標準的な実施方法の検証・見直しが定期的に実施されている。", "検証・見直しにあたり、個別支援計画の内容が必要に応じて反映されている。", "検証・見直しにあたり、職員や利用者等からの意見や提案が反映されるような仕組みになってい る。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM042", "no": "42①", "title": "アセスメントにもとづく個別支援計画を適切に策定 している。", "checkpoints": ["セスメントにもとづく個別支援計画を適切に策定 している。", "個別支援計画策定の責任者を設置している。", "アセスメント手法が確立され、適切なアセスメントが実施されている。", "部門を横断したさまざまな職種の関係職員（種別によっては組織以外の関係者も）が参加して、ア セスメント等に関する協議を実施している。", "個別支援計画には、利用者一人ひとりの具体的なニーズが明示されている。", "個別支援計画を策定するための部門を横断したさまざまな職種による関係職員（種別によっては 組織以外の関係者も）の合議、利用者の意向把握と同意を含んだ手順を定めて実施している。", "個別支援計画どおりに福祉サービスが行われていることを確認する仕組みが構築され、機能して いる。", "支援困難ケースへの対応について検討し、積極的かつ適切な福祉サービスの提供が行われてい る。"]}, {"id": "COM043", "no": "43②", "title": "定期的に個別支援計画の評価・見直しを行ってい る。", "checkpoints": ["個別支援計画の見直しについて、見直しを行う時期、検討会議の参加職員、利用者の意向把握 と同意を得るための手順等、組織的な仕組みを定めて実施している。", "見直しによって変更した個別支援計画の内容を、関係職員に周知する手順を定めて実施してい る。", "個別支援計画を緊急に変更する場合の仕組みを整備している。", "個別支援計画の評価・見直しにあたっては、標準的な実施方法に反映すべき事項、福祉サービス を十分に提供できていない内容（ニーズ）等、福祉サービスの質の向上に関わる課題等が明確に されている。 自己 評価結果 ☑ 評価の着眼点(該当する場合は□にチェック）"]}, {"id": "COM044", "no": "44①", "title": "利用者に関する福祉サービス実施状況の記録が適切 に行われ、職員間で共有化さている。", "checkpoints": ["利用者の身体状況や生活状況等を、組織が定めた統一した様式によって把握し記録している。", "個別支援計画にもとづくサービスが実施されていることを記録により確認することができる。", "記録する職員で記録内容や書き方に差異が生じないように、記録要領の作成や職員への指導等 の工夫をしている。", "組織における情報の流れが明確にされ、情報の分別や必要な情報が的確に届くような仕組みが 整備されている。", "情報共有を目的とした会議の定期的な開催等、部門横断での取組がなされている。", "パソコンのネットワークシステムを利用や記録ファイルの回覧等を実施して、事業所内で情報を共 有する仕組みが整備されている。"]}, {"id": "COM045", "no": "45②", "title": "利用者に関する記録の管理体制が確立している。", "checkpoints": ["個人情報保護規程等により、利用者の記録の保管、保存、廃棄、情報の提供に関する規定を定 めている。", "個人情報の不適正な利用や漏えいに対する対策と対応方法が規定されている。", "記録管理の責任者が設置されている。", "記録の管理について個人情報保護の観点から、職員に対し教育や研修が行われている。", "職員は、個人情報保護規程等を理解し、遵守している。", "個人情報の取扱いについて、利用者や家族に説明している。"]}], "notesMinLen": 10};
+const CFG3 = {"items": [{"id": "CON001", "no": "A①-①", "title": "利用者の自己決定を尊重した個別支援と取組を行っている。", "checkpoints": ["利用者の自己決定を尊重するエンパワメントの理念に基づく個別支援を行っている。", "利用者の主体的な活動については、利用者の意向を尊重しながら、その発展を促すように支援を行っている。", "趣味活動、衣服、理美容や嗜好品等については、利用者の意思と希望や個性を尊重し、必要な支援を行っている。", "生活に関わるルール等については、利用者と話し合う機会（利用者同士が話し合う機会）を設けて決定している。", "利用者一人ひとりへの合理的配慮が、個別支援や取組を通じて具体化されている。", "利用者の権利について職員が検討し、理解・共有する機会が設けられている。"]}, {"id": "CON002", "no": "A②-①", "title": "利用者の権利擁護に関する取組が徹底されている。", "checkpoints": ["利用者の権利擁護について、規程・マニュアル等が整備され、職員の理解が図られている。", "利用者の権利擁護のための具体的な取組を利用者や家族に周知している。", "権利侵害の防止と早期発見するための具体的な取組を行っている。", "原則禁止される身体拘束を緊急やむを得ない場合に一時的に実施する際の具体的な手続と実施方法等を明確に定め、職員に徹底している。", "所管行政への虐待の届出・報告についての手順等を明確にしている。", "権利擁護のための取組について職員が具体的に検討する機会を定期的に設けている。", "権利侵害が発生した場合に再発防止策等を検討し、理解のもとで実践する仕組みが明確化されている。"]}, {"id": "CON003", "no": "A③-①", "title": "利用者の自律・自立生活のための支援を行っている。", "checkpoints": ["利用者の心身の状況、生活習慣や望む生活等を理解し、一人ひとりの自律・自立に配慮した個別支援を行っている。", "利用者が自力で行う生活上の行為は見守りの姿勢を基本とし、必要な時には迅速に支援している。", "自律・自立生活のための動機づけを行っている。", "生活の自己管理ができるように支援している。", "行政手続、生活関連サービス等の利用を支援している。"]}, {"id": "CON004", "no": "A④-②", "title": "利用者の心身の状況に応じたコミュニケーション手段の確保と必要な支援を行っている。", "checkpoints": ["利用者の心身の状況に応じて、さまざまな機会や方法によりコミュニケーションが図られている。", "コミュニケーションが十分ではない利用者への個別的な配慮が行われている。", "意思表示や伝達が困難な利用者の意思や希望をできるだけ適切に理解するための取組を行っている。", "利用者のコミュニケーション能力を高めるための支援を行っている。", "必要に応じて、コミュニケーション機器の活用や代弁者の協力を得るなどの支援や工夫を行っている。"]}, {"id": "CON005", "no": "A⑤-③", "title": "利用者の意思を尊重する支援としての相談等を適切に行っている。", "checkpoints": ["利用者が職員に話したいことを話せる機会を個別に設けている。", "利用者の選択・決定と理解のための情報提供や説明を行っている。", "利用者の意思決定の支援を適切に行っている。", "相談内容について、サービス管理責任者等と関係職員による検討と理解・共有を行っている。", "相談内容をもとに、個別支援計画への反映と支援全体の調整等を行っている。"]}, {"id": "CON006", "no": "A⑥-④", "title": "個別支援計画に基づく日中活動と利用支援等を行っている。", "checkpoints": ["個別支援計画にもとづき利用者の希望やニーズにより選択できる日中活動（支援・メニュー等）の多様化をはかっている。", "利用者の状況に応じて活動やプログラム等へ参加するための支援を行っている。", "利用者の意向に基づく余暇やレクリエーションが適切に提供されている。", "文化的な生活、レクリエーション、余暇及びスポーツに関する情報提供を行っている。", "地域のさまざまな日中活動の情報提供と必要に応じた利用支援を行っている。", "個別支援計画の見直し等とあわせて日中活動と支援内容等の検討・見直しを行っている。"]}, {"id": "CON007", "no": "A⑦-⑤", "title": "利用者の障害の状況に応じた適切な支援を行っている。", "checkpoints": ["職員は障害に関する専門知識の習得と支援の向上をはかっている。", "利用者の障害による行動や生活の状況などを把握し、職員間で支援方法等の検討と理解・共有を行っている。", "利用者の不適応行動などの行動障害に個別的かつ適切な対応を行っている。", "行動障害など個別的な配慮が必要な利用者の支援記録等にもとづき、支援方法の検討・見直しや環境整備等を行っている。", "利用者の障害の状況に応じて利用者間の関係の調整等を必要に応じて行っている。"]}, {"id": "CON008", "no": "A⑧-①", "title": "個別支援計画に基づく日常的な生活支援を行っている。", "checkpoints": ["食事は利用者の嗜好を考慮した献立を基本として美味しく、楽しく食べられるように工夫されている。", "利用者の心身の状況に応じて食事の提供と支援等を行っている。", "利用者の心身の状況に応じて入浴支援や清拭等を行っている。", "利用者の心身の状況に応じて排せつ支援を行っている。", "利用者の心身の状況に応じて移動・移乗支援を行っている。"]}, {"id": "CON009", "no": "A⑨-①", "title": "利用者の快適性と安心・安全に配慮した生活環境が確保されている。", "checkpoints": ["利用者の居室や日中活動の場等は、安心・安全に配慮されている。", "居室、食堂、浴室、トイレ等は、清潔、適温と明るい雰囲気を保っている。", "利用者が思い思いに過ごせるよう、また安眠（休息）できるよう生活環境の工夫を行っている。", "他の利用者に影響を及ぼすような場合、一時的に他の部屋を使用するなどの対応と支援を行っている。", "生活環境について、利用者の意向等を把握する取組と改善の工夫を行っている。"]}, {"id": "CON010", "no": "A⑩-①", "title": "利用者の心身の状況に応じた機能訓練・生活訓練を行っている。", "checkpoints": ["生活動作や行動のなかで、意図的な機能訓練・生活訓練や支援を行っている。", "利用者が主体的に機能訓練・生活訓練を行えるよう工夫している。", "利用者の障害の状況に応じて専門職の助言・指導のともに機能訓練・生活訓練を行っている。", "利用者一人ひとりの計画を定め、関係職種が連携して機能訓練・生活訓練を行っている。", "定期的にモニタリングを行い、機能訓練・生活訓練計画や支援の検討・見直しを行っている。"]}, {"id": "CON011", "no": "A⑪-①", "title": "利用者の健康状態の把握と体調変化時の迅速な対応等を適切に行っている。", "checkpoints": ["入浴、排せつなどの支援のさまざまな場面を通じて、利用者の健康状態の把握に努めている。", "医師又は看護師等による健康相談や健康面での説明の機会を定期的に設けている。", "利用者の障害の状況にあわせた健康の維持・増進のための工夫を行っている。", "利用者の体調変化等における迅速な対応のための手順、医師・医療機関との連携・対応を適切に行っている。", "障害者・児の健康管理等について、職員研修や職員の個別指導等を定期的に行っている。"]}, {"id": "CON012", "no": "A⑫-②", "title": "医療的な支援が適切な手順と安全管理体制のもとに提供されている。", "checkpoints": ["医療的な支援の実施についての考え方（方針）と管理者の責任が明確であり、実施手順や個別の計画が策定されている。", "服薬等の管理（内服薬・外用薬等の扱い）を適切かつ確実に行っている。", "慢性疾患やアレルギー疾患等のある利用者については、医師の指示に基づく適切な支援や対応を行っている。", "介護職員等が実施する医療的ケアは、医師の指示に基づく適切かつ安全な方法により行っている。", "医師や看護師の指導・助言のもと安全管理体制が構築されている。", "医療的な支援に関する職員研修や職員の個別指導等を定期的に行っている。"]}, {"id": "CON013", "no": "A⑬-①", "title": "利用者の希望と意向を尊重した社会参加や学習のための支援を行っている。", "checkpoints": ["利用者の希望と意向を把握し、社会参加に資する情報や学習・体験の機会を提供する等、社会参加への支援を行っている。", "利用者の外出・外泊や友人との交流等について、利用者を尊重して柔軟な対応や支援を行っている。", "利用者や家族等の希望と意向を尊重して学習支援を行っている。", "利用者の社会参加や学習の意欲を高めるための支援と工夫を行っている。"]}, {"id": "CON014", "no": "A⑭-①", "title": "利用者の希望と意向を尊重した地域生活への移行や地域生活のための支援を行っている。", "checkpoints": ["利用者の希望と意向を把握し、地域生活に必要な社会資源に関する情報や学習・体験の機会を提供している。", "利用者の社会生活力と地域生活への移行や地域生活の意欲を高める支援や工夫を行っている。", "地域生活への移行や地域生活について、利用者の意思や希望が尊重されている。", "地域生活への移行や地域生活に関する課題等を把握し、具体的な生活環境への配慮や支援を行っている。", "地域生活への移行や地域生活のための支援について、地域の関係機関等と連携・協力している。"]}, {"id": "CON015", "no": "A⑮-①", "title": "利用者の家族等との連携・交流と家族支援を行っている。", "checkpoints": ["家族等との連携・交流にあたっては、利用者の意向を尊重して対応を行っている。", "利用者の生活状況等について、定期的に家族等への報告を行っている。", "利用者の生活や支援について、家族等と意見交換する機会を設けている。", "利用者の生活や支援に関する家族等からの相談に応じ、必要に応じて助言等の家族支援を行っている。", "利用者の体調不良や急変時の家族等への報告・連絡ルールが明確にされ適切に行われている。", "利用者の生活と支援に関する家族等との連携や家族支援についての工夫を行っている。"]}, {"id": "CON016", "no": "A⑯-①", "title": "子どもの障害の状況や発達過程等に応じた発達支援を行っている。", "checkpoints": ["子どもの発達過程や適応行動の状況等を踏まえた発達支援（個別支援）を行っている。", "子どもの発達に応じて必要となる基本的日常動作や自立生活を支援するための活動や取組について、個別活動と集団活動等を組み合わせながら実施している。", "子どもの活動プログラムについてはチームで作成するとともに、子どもの状況に応じた工夫や見直しを行っている。", "子どもと保護者に対し、学校及び保育所や認定こども園、児童発達支援事業所等との情報共有、 連携・調整を図っている。"]}, {"id": "CON017", "no": "A⑰-①", "title": "利用者の働く力や可能性を尊重した就労支援を行っている。", "checkpoints": ["利用者一人ひとりの働く力や可能性を引き出すような取組や工夫を行っている。", "利用者一人ひとりの障害に応じた就労支援を行っている。", "利用者の意向や障害の状況にあわせて、働くために必要なマナー、知識・技術の習得や能力の向上を支援している。", "働く意欲の維持・向上のための支援を行っている。", "仕事や支援の内容について、利用者と定期的な報告と話し合いを行っている。", "地域の企業、関係機関、家族等との連携・協力のもとに就労支援を行っている。"]}, {"id": "CON018", "no": "A⑱-②", "title": "利用者に応じて適切な仕事内容等となるような取組と配慮を行っている。", "checkpoints": ["利用者の意向や障害の状況に応じた仕事時間、内容・工程等となっている。", "利用者が選択できるよう、多様な仕事の内容・工程等を提供するための工夫を行っている。", "仕事の内容・工程等の計画は、利用者と作成するよう努めている。", "賃金（工賃）等を利用者にわかりやすく説明し、同意を得たうえで適切に支払われている。", "賃金（工賃）を引き上げるための取組や工夫を行っている。", "労働安全衛生に関する配慮を適切に行っている。"]}, {"id": "CON019", "no": "A⑲-③", "title": "職場開拓と就職活動の支援、定着支援等の取組や工夫を行っている。", "checkpoints": ["職場や受注先の開拓等により仕事の機会の拡大（職場開拓）に努めている。", "障害者就業・生活支援センターやハローワーク等との連携を定期的かつ適切に行っている。", "利用者の障害の状況や働く力にあわせて、利用者と企業とのマッチングなどの就職支援を適切に行っている。", "就労後の利用者と職場との関係づくりなど、職場定着等の支援を必要に応じて行っている。", "利用者や地域の障害者が離職した場合などの受入や支援を行っている。", "地域の企業等との関係性の構築や障害者が働く場における「合理的配慮」を促進する取組・働きかけを行っている。"]}], "notesMinLen": 10};
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+function keyUnknown(key){ return key + "__unknown"; }
+
+function isFilledStep1(state, field){
+  const unk = !!(state.step1 && state.step1[keyUnknown(field.key)]);
+  if (field.allowUnknown && unk) return true;
+  const v = state.step1 ? state.step1[field.key] : "";
+  return v !== undefined && v !== null && String(v).trim().length > 0;
+}
+function isStep1PageDone(state, idx){
+  const page = CFG1.pages[idx];
+  return (page.fields || []).every(f => !f.required || isFilledStep1(state, f));
+}
+
+function checkpointOk(it, cpsLen){
+  if (cpsLen === 0) return true;
+  if (it.none) return true;
+  return (it.checks || []).length > 0;
+}
+function isEvalDone(bucket, cfg, idx){
+  const item = cfg.items[idx];
+  const it = bucket ? bucket[item.id] : null;
+  if (!it) return false;
+  const ckOk = checkpointOk(it, (item.checkpoints||[]).length);
+  return !!(ckOk && it.score && it.notes && String(it.notes).trim().length >= NOTES_MIN);
+}
+
+function makeReview(){
+  const state = loadState();
+  const s1Total = CFG1.pages.length;
+  const s1Done = CFG1.pages.filter((_,i)=>isStep1PageDone(state,i)).length;
+
+  const b2 = (state.step2 && state.step2.items) ? state.step2.items : {};
+  const s2Total = CFG2.items.length;
+  const s2Done = CFG2.items.filter((_,i)=>isEvalDone(b2, CFG2, i)).length;
+
+  const b3 = (state.step3 && state.step3.items) ? state.step3.items : {};
+  const s3Total = CFG3.items.length;
+  const s3Done = CFG3.items.filter((_,i)=>isEvalDone(b3, CFG3, i)).length;
+
+  const total = s1Total + s2Total + s3Total;
+  const done = s1Done + s2Done + s3Done;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  document.getElementById("summaryLine").textContent =
+    `全体進捗：${pct}%（${done}/${total}）｜① ${s1Done}/${s1Total} ｜② ${s2Done}/${s2Total} ｜③ ${s3Done}/${s3Total}`;
+
+  const ng = [];
+
+  CFG1.pages.forEach((p,i)=>{
+    if (!isStep1PageDone(state,i)) {
+      const missing = (p.fields||[]).filter(f=>f.required && !isFilledStep1(state,f)).map(f=>f.label);
+      ng.push({step:"s1", title:`① ${p.title}`, sub:`未入力：${missing.join("、")}`});
+    }
+  });
+
+  CFG2.items.forEach((it,i)=>{
+    if (!isEvalDone(b2, CFG2, i)) {
+      const saved = b2[it.id] || {};
+      const ckOk = checkpointOk(saved, (it.checkpoints||[]).length);
+      const miss = [];
+      if (!ckOk) miss.push("着眼点チェック（または該当なし）");
+      if (!saved.score) miss.push("自己評価結果");
+      if (!saved.notes || String(saved.notes).trim().length < NOTES_MIN) miss.push(`判断理由（${NOTES_MIN}文字以上）`);
+      ng.push({step:"s2", title:`② ${it.no}：${it.title}`, sub:`未入力：${miss.join(" / ")}`});
+    }
+  });
+
+  CFG3.items.forEach((it,i)=>{
+    if (!isEvalDone(b3, CFG3, i)) {
+      const saved = b3[it.id] || {};
+      const ckOk = checkpointOk(saved, (it.checkpoints||[]).length);
+      const miss = [];
+      if (!ckOk) miss.push("着眼点チェック（または該当なし）");
+      if (!saved.score) miss.push("自己評価結果");
+      if (!saved.notes || String(saved.notes).trim().length < NOTES_MIN) miss.push(`判断理由（${NOTES_MIN}文字以上）`);
+      ng.push({step:"s3", title:`③ ${it.no}：${it.title}`, sub:`未入力：${miss.join(" / ")}`});
+    }
+  });
+
+  const box = document.getElementById("ngList");
+  if (!ng.length) {
+    box.innerHTML = `<div class="item"><div class="head"><div style="font-weight:900;">未入力なし</div><span class="badge ok">完了</span></div><div class="body small">①〜③すべて完了しています。</div></div>`;
+    return;
+  }
+  box.innerHTML = ng.map(x=>`
+    <div class="item">
+      <div class="head">
+        <div class="title">${x.title}</div>
+        <span class="badge ng">未入力</span>
+      </div>
+      <div class="body">
+        <div class="small">${x.sub}</div>
+        <div class="actions">
+          <button class="btn ghost" onclick="openTab('${x.step}')">該当ステップへ</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function openTab(tab){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("frame1").classList.toggle("active", tab==="s1");
+  document.getElementById("frame2").classList.toggle("active", tab==="s2");
+  document.getElementById("frame3").classList.toggle("active", tab==="s3");
+  document.getElementById("review").classList.toggle("active", tab==="rv");
+  if (tab === "rv") makeReview();
+}
+
+document.querySelectorAll(".tab[data-tab]").forEach(btn=>btn.addEventListener("click", ()=>openTab(btn.dataset.tab)));
+document.getElementById("refreshBtn").addEventListener("click", ()=>makeReview());
+document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click", ()=>openTab(b.dataset.jump)));
+
+document.getElementById("finalBtn").addEventListener("click", ()=>{
+  makeReview();
+  const s = document.getElementById("summaryLine").textContent || "";
+  if (s.includes("全体進捗：100%")) {
+    alert("入力確認：OK（モック）\n※実システムではここで送信・PDF出力などに進みます。");
+  } else {
+    alert("未入力があります。未完了一覧を確認し、修正してください。");
+  }
+});
+
+function mountIframe(frameId, tplId){
+  const frame = document.getElementById(frameId);
+  const html = document.getElementById(tplId).innerHTML;
+  frame.srcdoc = html;
+}
+mountIframe("frame1","tpl1");
+mountIframe("frame2","tpl2");
+mountIframe("frame3","tpl3");
+</script>
+</body>
+</html>
